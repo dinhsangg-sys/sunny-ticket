@@ -1,3 +1,8 @@
+# 1.26.2 — Số lượng vé trên điện thoại
+
+- Playwright/Edge đạt trên 320px: nút −/+ hiển thị, tăng/giảm đúng, giới hạn 0 và 20, nhập tay vẫn hoạt động, vé nghỉ không bấm được, vé khác vẫn chọn và tổng tiền cập nhật. Đồng thời kiểm tra lại lịch chung/riêng và ô chọn admin.
+- Đã xem ảnh output/ticket-quantity-mobile.png: không tràn ngang; giá nằm phía trên bộ chọn số lượng. JS syntax đạt. Không cần migration mới.
+
 # 1.26.1 — Clear all và hai nhóm thông báo
 
 - 6 kiểm thử audit đạt: phân quyền/CSRF, từng người đọc, phân trang, rollback, nhóm online chỉ một dòng mỗi đơn và chuyển nhóm khi hủy, Clear all riêng tài khoản và giữ hoạt động mới sau mốc dọn.

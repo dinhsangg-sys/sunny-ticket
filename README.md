@@ -1,3 +1,7 @@
+# Bản 1.26.2 — Nút tăng giảm vé trên điện thoại
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_2.md).
+
 # Bản 1.26.1 — Clear all và phân nhóm thông báo
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_1.md).
