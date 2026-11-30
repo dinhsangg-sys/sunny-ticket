@@ -1,3 +1,7 @@
+# 1.26.6 — Chú thích ô cửa
+
+- Playwright/Edge đạt 320/390px: chú thích nằm trên hình, hai dòng nhỏ nằm dưới đường cong và trước phần giới thiệu, không tràn ngang; desktop giữ thứ tự cũ. Đã xem ảnh render.
+
 # 1.26.5 — Vùng ô cửa lên đầu
 
 - Playwright/Edge đạt trên 320/390px: hình và hai đường cong nằm trước phần chữ, không tràn ngang; desktop dùng đường cong và thứ tự cũ.

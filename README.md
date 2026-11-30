@@ -1,3 +1,7 @@
+# Bản 1.26.6 — Chú thích ô cửa không chồng đường cong
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_6.md).
+
 # Bản 1.26.5 — Ô cửa lên đầu trên điện thoại
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_5.md).
