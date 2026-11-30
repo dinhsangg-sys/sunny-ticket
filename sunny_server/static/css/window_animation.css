@@ -1,0 +1,26 @@
+/* Layer positions and wood textures match the approved Sunny window preview. */
+.hero-art.hero-window.animated-window{aspect-ratio:auto;overflow:visible;margin-bottom:0}
+.animated-window .window-stage{position:relative;width:100%;aspect-ratio:1239/1269;isolation:isolate}
+.animated-window .demo-scene{display:block;width:100%;height:100%;object-fit:fill}
+.animated-window .demo-words{position:absolute;left:22%;top:30.5%;width:54%;text-align:center;color:#193f36;z-index:1;opacity:1;transform:translateY(0);transition:opacity 1.2s ease .7s,transform 1.2s ease .7s}
+.animated-window .demo-words span{display:block;font:400 2.1cqw/1.4 Arial,sans-serif;letter-spacing:.2em}
+.animated-window .demo-words i{display:block;margin-top:9%;font:italic 400 9.1cqw/1.18 Arial,sans-serif;letter-spacing:-.025em}
+.animated-window .door-opening{position:absolute;left:14.04%;top:14.58%;width:69.9%;height:64.62%;border-radius:50% 50% 0 0 / 32% 32% 0 0;overflow:hidden;perspective:1100px;z-index:2;pointer-events:none}
+.animated-window .door{position:absolute;top:0;height:100%;backface-visibility:hidden;transition:transform 2.7s cubic-bezier(.25,.65,.2,1);will-change:transform}
+.animated-window .door svg{display:block;width:100%;height:100%;overflow:hidden}
+.animated-window .door-left{left:0;width:51.38%;transform-origin:0 50%;transform:rotateY(0deg)}
+.animated-window .door-right{left:51.38%;width:48.62%;transform-origin:100% 50%;transform:rotateY(0deg)}
+.animated-window.is-open .door-left{transform:rotateY(80deg)}
+.animated-window.is-open .door-right{transform:rotateY(-80deg)}
+.animated-window .reference-frame{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;clip-path:polygon(evenodd,0% 0%,100% 0%,100% 100%,0% 100%,0% 0%,14.04% 79.2%,83.94% 79.2%,83.94% 35%,82% 30%,79% 25%,75% 21%,70% 18%,65% 16%,60% 15%,50% 14.58%,40% 15%,35% 16%,30% 18%,25% 21%,21% 25%,18% 30%,14.04% 35%,14.04% 79.2%)}
+.animated-window .foreground-lantern{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;transform-origin:68.4% 13%;overflow:visible}
+.animated-window .lantern-clean-area{position:absolute;left:61.8%;top:18%;width:14.2%;height:20.5%;background:#dfe9df;border-radius:45%;z-index:0}
+.animated-window .closed-cover{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.animated-window .door-shadow{display:none}
+.animated-window:not(.animation-ready) .closed-cover,.animated-window:not(.animation-ready) .door-opening{display:none}
+.animated-window.animation-ready:not(.is-open) .demo-words{opacity:0;transform:translateY(8px)}
+.animated-window.is-open .foreground-lantern{animation:sunny-window-breeze 5.5s ease-in-out .2s both}
+@keyframes sunny-window-breeze{0%{transform:rotate(0deg)}18%{transform:rotate(2deg)}38%{transform:rotate(-1.6deg)}58%{transform:rotate(1.1deg)}76%{transform:rotate(-.6deg)}90%{transform:rotate(.25deg)}100%{transform:rotate(0deg)}}
+.hero:has(.animated-window)+.hero-flow{display:none}
+@media(max-width:640px){.hero .hero-window.animated-window{margin-bottom:0}}
+@media(prefers-reduced-motion:reduce){.animated-window .door,.animated-window .demo-words{transition:none!important}.animated-window .foreground-lantern{animation:none!important}}

@@ -1,3 +1,7 @@
+# Bản 1.27.0 — Ô cửa mở và đèn lồng đã duyệt
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_27_0.md).
+
 # Bản 1.26.7 — Thu gọn cụm ô cửa trên điện thoại
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_7.md).

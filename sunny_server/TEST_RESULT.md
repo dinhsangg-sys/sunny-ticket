@@ -1,3 +1,10 @@
+# 1.27.0 — Ô cửa động chính thức
+
+- Playwright/Edge: trạng thái đóng ban đầu, lớp che được bỏ khỏi DOM khi mở, cảnh/chữ hiện rõ, 320/390px không tràn ngang, desktop và bố cục trên mobile.
+- Kiểm tra giảm chuyển động, không JavaScript và ảnh cánh cửa trả 404: luôn có cảnh mở, không bị kẹt lớp đóng. Đã xem ảnh render desktop/mobile.
+- Django check, JS syntax đạt. Ảnh đã duyệt được đưa vào static/img. Không có migration mới.
+- Chưa triển khai trực tiếp: SSH máy chủ timeout. Không gửi email hoặc tạo đơn kinh doanh trong kiểm thử.
+
 # 1.26.7 — Thu gọn khoảng cách
 
 - Playwright/Edge đạt 320/390px: chú thích/hình/đường cong/dòng nhỏ đúng thứ tự, không chồng chữ, không tràn ngang; desktop giữ nguyên. Đã kiểm tra ảnh render sau khi giảm khoảng cách khoảng 64px.
