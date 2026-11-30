@@ -1,3 +1,11 @@
+# 1.26.0 — Thông báo, email và menu hệ thống
+
+- 23 tests: audit (phân quyền, CSRF, từng người đọc, phân trang, rollback, admin signals, render chuông), email đơn mới sau commit/không gửi lặp khi submit lại, SMTP lỗi giữ nguyên đơn, mặc định info, nội dung pending/cash/paid, giỏ và thanh toán.
+- 18 tests hồi quy: xác nhận thu tiền, sửa xác nhận thu tiền và hủy booking có thanh toán đều đạt.
+- Playwright/Edge: Django Admin dashboard, dịch vụ/lịch, danh sách user, dark, login và 390px đạt. Đã xem ảnh render.
+- Playwright/Edge: đủ 9 liên kết trong nhóm, tự mở nhóm theo route/back, badge chưa xem, mở bảng không tự đánh dấu đọc, click hoạt động mới POST, Escape, nội dung hiển thị an toàn và mobile đạt.
+- Django check và makemigrations --check --dry-run đạt. JS syntax check đạt. Không dùng cơ sở dữ liệu kinh doanh hoặc gửi email thật.
+
 # 1.25.0 — Lịch riêng từng vé và ô chọn quản trị
 
 - 103 tests apps.online/apps.souvenirs đạt; 5 kiểm thử lịch vé được chạy lại sau chỉnh điều hướng lưu và đạt.

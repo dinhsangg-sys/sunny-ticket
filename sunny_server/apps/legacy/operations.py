@@ -24,7 +24,8 @@ def save_workspace(obj,data,user,revision,action):
         raise RuntimeError('Dữ liệu đã đổi; tải lại trước khi tiếp tục.')
     for a in data.get('agents',[]):
         Agency.objects.update_or_create(legacy_id=a['id'],defaults={'name':a['name']})
-    AuditLog.objects.create(user=user,action=action[:100],revision=revision+1)
+    from apps.audit.summary import workspace_details
+    AuditLog.objects.create(user=user,action=action[:100],revision=revision+1,details=workspace_details(obj.data,data),target='/management/?view=bookings#bookings')
 
 @login_required
 @require_http_methods(['GET','POST'])

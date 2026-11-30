@@ -78,7 +78,8 @@ def state(request):
         if not updated: return JsonResponse({'error':'Người khác đã thay đổi dữ liệu. Tải lại trang trước khi sửa tiếp.'},status=409)
         for a in agents:
             Agency.objects.update_or_create(legacy_id=str(a['id']),defaults={'name':str(a.get('name',''))})
-        AuditLog.objects.create(user=request.user,action='workspace.save',revision=revision+1)
+        from apps.audit.summary import workspace_details
+        AuditLog.objects.create(user=request.user,action='workspace.save',revision=revision+1,details=workspace_details(obj.data,data),target='/management/')
     return JsonResponse({'revision':revision+1,'data':data})
 
 @login_required

@@ -70,19 +70,21 @@ def notify_admin(key):
     from .models import CartOrder
     try:
         order=CartOrder.objects.get(pk=key)
-        address=getattr(settings,'ONLINE_ADMIN_EMAIL','')
+        address=getattr(settings,'ONLINE_ADMIN_EMAIL','') or 'info@sunnygovn.com'
         if not address:
             from .views import owner
             account=owner();address=account.email if account else ''
         if not address:
             CartOrder.objects.filter(pk=key).update(notification_state='unconfigured');return
         validate_email(address)
-        if order.status!='paid' and not (order.status=='pending' and order.payment_method=='cash' and order.cash_requested_at):return
+        if order.status not in ('pending','paid'):return
         from .booking_email import booking_notification
         message=booking_notification(order,address)
         if message.send()!=1:raise ValueError('Email not accepted')
         CartOrder.objects.filter(pk=key).update(notification_state='sent')
-    except Exception:
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).error('Admin booking notification failed for %s (%s)',key,type(exc).__name__)
         # Email failure must never roll back an already committed bank receipt.
         CartOrder.objects.filter(pk=key).update(notification_state='error')
 

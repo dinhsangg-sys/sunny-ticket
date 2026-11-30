@@ -75,9 +75,11 @@ CACHES = {
     'weather': {'BACKEND':'django.core.cache.backends.filebased.FileBasedCache','LOCATION':BASE_DIR/'weather_cache'},
 }
 
-ONLINE_ADMIN_EMAIL = os.environ.get('ONLINE_ADMIN_EMAIL','')
+ONLINE_ADMIN_EMAIL = os.environ.get('ONLINE_ADMIN_EMAIL','info@sunnygovn.com')
 
 
 # Local FAQ assistant only: no paid API, model or external chat dependency.
 SUNNY_CHAT_ENABLED = os.environ.get('SUNNY_CHAT_ENABLED','1') == '1'
 TEMPLATES[0]['OPTIONS']['context_processors'].append('apps.online.chat.context')
+
+TEMPLATES[0]['OPTIONS']['context_processors'].append('apps.audit.views.context')

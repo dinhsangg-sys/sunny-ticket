@@ -1,3 +1,7 @@
+# Bản 1.26.0 — Thông báo, email đơn mới và Khai báo hệ thống
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_0.md).
+
 # Bản 1.25.0 — Lịch riêng từng vé và sửa ô chọn quản trị
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_25_0.md).

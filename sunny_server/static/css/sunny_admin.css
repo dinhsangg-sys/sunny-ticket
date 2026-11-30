@@ -15,3 +15,15 @@ html body.app-online{--button-bg:#f1c544;--button-fg:#193f36;--button-hover-bg:#
 body select:not([multiple]){height:44px!important;min-height:44px;line-height:normal;padding:8px 30px 8px 10px;box-sizing:border-box;vertical-align:middle}body .form-row select:not([multiple]){max-width:100%}@media(max-width:767px){body select:not([multiple]){font-size:16px}}
 
 body #nav-sidebar .module caption a.section:link,body #nav-sidebar .module caption a.section:visited{color:var(--sunny-ink)}body.model-serviceticketgroup #content-main .submit-row,body.model-serviceoption #content-main .submit-row{position:static}
+
+/* Sunny 1.26: stronger hierarchy for lists, filters and system declarations. */
+html:not([data-theme="dark"]) body #header{background:#193f36;color:#fff9e6;border-bottom:4px solid #f1c544}
+html:not([data-theme="dark"]) body #header a,html:not([data-theme="dark"]) body #header .sunny-admin-brand-title,html:not([data-theme="dark"]) body #header .sunny-admin-brand-title strong{color:#fff9e6}
+html:not([data-theme="dark"]) body #header .sunny-admin-brand-title span{color:#f1c544}
+html:not([data-theme="dark"]) body #header .sunny-admin-links a{background:#254d42;border-color:#668074;color:#fff9e6}
+html:not([data-theme="dark"]) body #changelist-filter h2,html:not([data-theme="dark"]) body .module caption{background:#193f36;color:#fff9e6}
+html:not([data-theme="dark"]) body .module caption a.section{color:#fff9e6!important}
+html:not([data-theme="dark"]) body #changelist .actions{background:#fff5d4;border-radius:9px;padding:12px}
+html:not([data-theme="dark"]) body #result_list thead th{background:#edf2e7;color:#193f36;font-weight:700}
+html:not([data-theme="dark"]) body #result_list tbody tr:hover{background:#fff6d8}
+html:not([data-theme="dark"]) body #changelist-filter{border:1px solid #dbe3d4;border-radius:12px;overflow:hidden}

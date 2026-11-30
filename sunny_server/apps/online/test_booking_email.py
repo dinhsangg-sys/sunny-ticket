@@ -20,8 +20,32 @@ class BookingEmailTests(TestCase):
         self.assertIn('&lt;script&gt;',html);self.assertNotIn('<script>unsafe()',html)
         order.refresh_from_db();self.assertEqual(order.notification_state,'sent')
     def test_paid_notification_and_pending_bank_guard(self):
-        order,_=self.cart_order();notify_admin(order.pk);self.assertEqual(len(mail.outbox),0)
+        order,_=self.cart_order();notify_admin(order.pk);self.assertEqual(len(mail.outbox),1)
+        self.assertIn("New booking",mail.outbox[0].subject)
+        self.assertIn("Awaiting payment",mail.outbox[0].body)
+        mail.outbox.clear()
         order.status='paid';order.save();notify_admin(order.pk)
         message=mail.outbox[0];self.assertIn('Payment received',message.subject)
         self.assertIn('Paid · Tickets awaiting fulfilment',message.alternatives[0][0])
         self.assertNotIn('NOT PAID',message.body)
+
+    def test_new_checkout_emails_after_lines_are_saved(self):
+        with self.captureOnCommitCallbacks(execute=True):order,body=self.cart_order()
+        self.assertEqual(len(mail.outbox),1)
+        self.assertIn(order.code,mail.outbox[0].subject)
+        self.assertIn('1,200,000 VND',mail.outbox[0].body)
+        self.assertNotIn('Payment received',mail.outbox[0].subject)
+        from apps.audit.models import AuditLog
+        self.assertEqual(AuditLog.objects.filter(action='online.new').count(),1)
+        with self.captureOnCommitCallbacks(execute=True):self.client.post('/cart/checkout/',body)
+        self.assertEqual(len(mail.outbox),1)
+
+    @override_settings(ONLINE_ADMIN_EMAIL='')
+    def test_default_recipient_and_send_failure_preserves_order(self):
+        from unittest.mock import patch
+        order,_=self.cart_order();notify_admin(order.pk)
+        self.assertEqual(mail.outbox[0].to,['info@sunnygovn.com'])
+        with patch('django.core.mail.EmailMessage.send',side_effect=RuntimeError('private SMTP detail')):
+            notify_admin(order.pk)
+        order.refresh_from_db()
+        self.assertEqual(order.notification_state,'error');self.assertEqual(order.status,'pending')

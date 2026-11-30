@@ -159,6 +159,8 @@ def checkout(request,direct=False):
                 for row in rows:
                     service=row['service'];opt=row['option']
                     OnlineOrder.objects.create(cart=order,request_id=uuid.uuid4(),session_hash=key,fingerprint=fingerprint,service=service,option=opt,customer_name=order.customer_name,email=order.email,phone=order.phone,visit_date=row['day'],qty=row['qty'],unit_price=row['unit'],total=row['total'],snapshot={'title':service.title,'title_en':service.title_en,'option':opt.display_title if opt else 'Vé mặc định','option_en':opt.display_title_en if opt else 'Standard ticket','ticket':row['ticket'],'cost':row['cost']})
+                from .payments import notify_admin
+                transaction.on_commit(lambda key=order.pk:notify_admin(key))
             cart_key=DIRECT_KEY if direct else CART_KEY
             cart=dict(request.session.get(cart_key,{}))
             for row in rows:cart.pop(row['key'],None)

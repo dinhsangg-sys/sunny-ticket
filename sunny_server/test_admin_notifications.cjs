@@ -1,0 +1,16 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),{chromium}=require('playwright');
+(async()=>{const browser=await chromium.launch({headless:true,channel:'msedge'});try{
+const context=await browser.newContext({viewport:{width:1300,height:900}}),errors=[];let viewed=false;
+const data={agents:[],suppliers:[],ticketTypes:[],bookings:[],costPrices:[],agentPrices:[],expenses:[],cashTransactions:[],settings:{businessName:'Test'}};
+await context.route('https://sunny.test/**',async route=>{const u=new URL(route.request().url());if(u.pathname==='/api/state/')return route.fulfill({json:{revision:0,data}});
+if(u.pathname==='/api/admin-notifications/'){if(route.request().method()==='POST'){viewed=true;return route.fulfill({json:{ok:true}})}return route.fulfill({json:{unread:viewed?0:1,next:null,items:[{id:1,title:'Đơn online mới',details:'SC-TEST <script>unsafe</script>',actor:'Hệ thống',time:'30/11/2026 15:00',url:'/online/staff/cart/test/',read:viewed}]}})}
+if(u.pathname.startsWith('/static/')){const p=path.join(__dirname,u.pathname.slice(1));return route.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.js')?'application/javascript':'text/css'})}
+let html=fs.readFileSync(path.join(__dirname,'templates/legacy.html'),'utf8').replace('{% include "admin_notifications.html" %}',fs.readFileSync(path.join(__dirname,'templates/admin_notifications.html'),'utf8')).replaceAll('{% csrf_token %}','<input name="csrfmiddlewaretoken" value="test">').replace(/{%[^%]*%}/g,'').replace(/<script src="https:[^"]+"><\/script>/g,'');return route.fulfill({body:html,contentType:'text/html; charset=utf-8'})});
+const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto('https://sunny.test/?view=sharedPrices#sharedPrices');
+const group=page.locator('.system-settings-nav');assert.equal(await group.locator('a').count(),9);assert(await group.evaluate(x=>x.open));assert.equal(await group.locator('[data-p=sharedPrices]').count(),1);
+await page.locator('.notification-bell').click();await page.locator('.notification-item').waitFor();assert.equal(viewed,false);assert.equal(await page.locator('.notification-item script').count(),0);assert.equal(await page.locator('.notification-count').textContent(),'1');
+await page.screenshot({path:path.join(__dirname,'../output/admin-notification-menu.png'),fullPage:true});await page.keyboard.press('Escape');assert(await page.locator('.notification-panel').isHidden());
+await page.locator('[data-p=dashboard]').click();await group.locator('summary').click();assert(!(await group.evaluate(x=>x.open)));await page.goBack();assert(await group.evaluate(x=>x.open));
+await page.setViewportSize({width:390,height:844});await page.locator('.notification-bell').click();assert(await page.locator('.notification-panel').isVisible());await page.screenshot({path:path.join(__dirname,'../output/admin-notifications-mobile.png'),fullPage:true});
+await page.locator('.notification-item').click();await page.waitForURL('**/online/staff/cart/test/');assert(viewed);assert.deepEqual(errors,[]);console.log('PASS: nine grouped links, active route/back, badge, explicit read, safe text, Escape and mobile');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
