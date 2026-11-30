@@ -26,3 +26,18 @@ class RichTextTests(TestCase):
             url=response.json()['url'];self.client.logout()
             response=self.client.get(url);self.assertEqual(response.status_code,200);response.close()
             self.assertIn(url,render_body(MARKER+'<img src="'+url+'" onerror="bad()">'))
+
+    def test_image_popup_metadata_is_preserved_and_escaped(self):
+        from html import escape
+        from .richtext import sanitize
+        title='Màn 1: <Sinh Mệnh> "quoted"'
+        description='First line\n<script>alert(1)</script> & detail'
+        value='<figure data-sunny-image-detail="1" data-title="'+escape(title,quote=True)+'" data-description="'+escape(description,quote=True)+'" onclick="bad()"><img src="/online/inline-images/'+'a'*32+'/" onerror="bad()"><figcaption>Title</figcaption></figure>'
+        result=sanitize(value)
+        self.assertIn('data-sunny-image-detail="1"',result)
+        self.assertIn('&lt;script&gt;',result)
+        self.assertNotIn('onclick',result);self.assertNotIn('onerror',result)
+        self.assertEqual(sanitize(result),result)
+        self.assertNotIn('data-description',sanitize('<div data-description="private">text</div>'))
+        self.assertNotIn('data-description',sanitize('<figure data-description="private">text</figure>'))
+        self.assertIn('data-title="'+'a'*200+'"',sanitize('<figure data-sunny-image-detail="1" data-title="'+'a'*250+'">'))

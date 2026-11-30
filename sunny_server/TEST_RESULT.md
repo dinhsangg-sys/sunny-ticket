@@ -1,3 +1,10 @@
+# 1.28.0 — Popup ảnh giới thiệu dịch vụ
+
+- Đã xem video mẫu 7 giây và ảnh chụp: popup tiêu đề/mô tả có cuộn ở trên, ảnh lớn ở dưới, nút đóng góc phải.
+- 3 tests richtext đạt: tương thích văn bản cũ, lọc nội dung/mã lạ, giữ/escape metadata popup và giới hạn tiêu đề, upload và phân quyền ảnh.
+- Playwright/Edge đạt: mobile 390px không tràn ngang, mô tả dài cuộn riêng, ảnh/tiêu đề/nội dung đúng; đóng bằng nút, Escape và backdrop; trả focus/khóa nền; English; quản trị sửa metadata, xem trước mở popup, không thực thi HTML trong mô tả, chèn ảnh mới qua upload giả lập.
+- Django check và JS syntax đạt. Không dùng cơ sở dữ liệu kinh doanh, không đăng bài thật hoặc gửi email.
+
 # 1.27.0 — Ô cửa động chính thức
 
 - Playwright/Edge: trạng thái đóng ban đầu, lớp che được bỏ khỏi DOM khi mở, cảnh/chữ hiện rõ, 320/390px không tràn ngang, desktop và bố cục trên mobile.

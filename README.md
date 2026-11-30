@@ -1,3 +1,7 @@
+# Bản 1.28.0 — Ảnh mở popup giới thiệu
+
+Xem [hướng dẫn cập nhật và cách soạn](sunny_server/UPGRADE_1_28_0.md).
+
 # Bản 1.27.0 — Ô cửa mở và đèn lồng đã duyệt
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_27_0.md).

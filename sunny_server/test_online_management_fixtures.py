@@ -26,8 +26,15 @@ with tempfile.TemporaryDirectory() as folder:
     from apps.online.models import ServiceTicketGroup,ServiceOption
     group=ServiceTicketGroup.objects.create(service=service,name='ECO',name_en='ECO')
     ServiceOption.objects.create(service=service,group=group,group_name='ECO',audience='adult',title='ECO adult',ticket_id='eco',online_price=540000,published_price=600000,strike_published_price=True)
+    from html import escape
+    from apps.online.richtext import MARKER
+    description='Là màn mở đầu hoành tráng, Sinh Mệnh mở ra câu chuyện về Hội An.\n' * 18
+    service.body=MARKER+'<figure data-sunny-image-detail="1" data-title="Màn 1: Sinh Mệnh" data-description="'+escape(description,quote=True)+'"><img src="/online/inline-images/'+'a'*32+'/" alt="Màn 1: Sinh Mệnh"><figcaption>Màn 1: Sinh Mệnh</figcaption></figure>'
+    service.body_en=service.body.replace('Màn 1: Sinh Mệnh','Act 1: Life').replace(escape(description,quote=True),'Discover the story of Hoi An through this opening act.')
+    service.save()
     user=Client();user.force_login(admin)
     output={'service':user.get('/admin/online/service/'+str(service.pk)+'/change/').content.decode(),'group':user.get('/admin/online/serviceticketgroup/'+str(group.pk)+'/change/').content.decode(),'public':user.get('/services/hoi-an/?lang=vi').content.decode(),'prices':user.get('/services/hoi-an/prices/',{'date':str(timezone.localdate())}).json()}
+    output['public_en']=user.get('/services/hoi-an/?lang=en').content.decode()
     output['i18n']=user.get('/admin/jsi18n/').content.decode()
     connections.close_all()
     print(json.dumps(output))
