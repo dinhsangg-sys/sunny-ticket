@@ -1,3 +1,7 @@
+# 1.26.5 — Vùng ô cửa lên đầu
+
+- Playwright/Edge đạt trên 320/390px: hình và hai đường cong nằm trước phần chữ, không tràn ngang; desktop dùng đường cong và thứ tự cũ.
+
 # 1.26.4 — Căn thời tiết
 
 - Playwright/Edge 320px đạt: tâm khối thời tiết trùng tâm logo (sai lệch dưới 2px), thời tiết nằm dưới logo, không tràn ngang; menu điện thoại và chuyển về desktop vẫn hoạt động. Lịch vé và số lượng tiếp tục đạt.

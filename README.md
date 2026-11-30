@@ -1,3 +1,7 @@
+# Bản 1.26.5 — Ô cửa lên đầu trên điện thoại
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_5.md).
+
 # Bản 1.26.4 — Thời tiết căn dưới logo
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_4.md).
