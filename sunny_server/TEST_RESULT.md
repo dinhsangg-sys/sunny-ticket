@@ -1,3 +1,8 @@
+# 1.26.3 — Menu điện thoại
+
+- Playwright/Edge trên 320px: nút menu hiện, liên kết ẩn khi đóng và hiện khi mở; ngôn ngữ và giỏ vẫn hiển thị; Escape đóng menu; chuyển 1300px hiển thị liên kết và ẩn nút menu. Không tràn ngang, không có lỗi JS. Kiểm tra hồi quy chọn ngày và nút số lượng vẫn đạt.
+- Đã xem ảnh output/mobile-navigation.png. JS syntax đạt, không có migration mới.
+
 # 1.26.2 — Số lượng vé trên điện thoại
 
 - Playwright/Edge đạt trên 320px: nút −/+ hiển thị, tăng/giảm đúng, giới hạn 0 và 20, nhập tay vẫn hoạt động, vé nghỉ không bấm được, vé khác vẫn chọn và tổng tiền cập nhật. Đồng thời kiểm tra lại lịch chung/riêng và ô chọn admin.

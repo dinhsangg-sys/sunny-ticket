@@ -1,3 +1,7 @@
+# Bản 1.26.3 — Menu điện thoại gọn hơn
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_3.md).
+
 # Bản 1.26.2 — Nút tăng giảm vé trên điện thoại
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_2.md).
