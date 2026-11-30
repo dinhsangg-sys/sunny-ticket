@@ -1,8 +1,8 @@
 .sunny-navigation-links{display:flex;align-items:center;gap:28px}.sunny-menu-toggle{display:none}
 @media(max-width:900px){
  .site-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;position:relative;gap:8px;padding:8px 16px}
- .site-header .header-brand{display:contents}.site-header .header-brand>.sunny-logo-link{grid-column:1;grid-row:1;justify-self:start}
- .site-header .header-brand>.weather-mini{grid-column:1/-1;grid-row:2;justify-self:start;max-width:100%;margin:0}
+ .site-header .header-brand{display:flex;grid-column:1;grid-row:1;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;width:112px;max-width:100%;position:relative}.site-header .header-brand>.sunny-logo-link{align-self:center}
+ .site-header .header-brand>.weather-mini{position:static;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 4px;width:140px;max-width:none;margin:0;text-align:center}.site-header .weather-place{width:100%;text-align:center;font-size:10px}.site-header .weather-content{white-space:nowrap;font-size:10px}.site-header .weather-now{gap:3px}.site-header .weather-condition{max-width:66px;font-size:10px}.site-header .weather-more{position:static}.site-header .weather-popover{left:0;right:auto;top:calc(100% + 6px);text-align:left}.site-header .sunny-main-navigation{align-self:start;margin-top:10px}
  .site-header .sunny-main-navigation{grid-column:2;grid-row:1;display:flex;align-items:center;gap:4px;justify-content:flex-end;flex-wrap:wrap;min-width:0}
  .site-header .sunny-logo{width:64px;height:64px}
  .site-header .sunny-cart-link{padding:8px;gap:4px;min-width:44px}

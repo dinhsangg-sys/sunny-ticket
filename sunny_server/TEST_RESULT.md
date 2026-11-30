@@ -1,3 +1,7 @@
+# 1.26.4 — Căn thời tiết
+
+- Playwright/Edge 320px đạt: tâm khối thời tiết trùng tâm logo (sai lệch dưới 2px), thời tiết nằm dưới logo, không tràn ngang; menu điện thoại và chuyển về desktop vẫn hoạt động. Lịch vé và số lượng tiếp tục đạt.
+
 # 1.26.3 — Menu điện thoại
 
 - Playwright/Edge trên 320px: nút menu hiện, liên kết ẩn khi đóng và hiện khi mở; ngôn ngữ và giỏ vẫn hiển thị; Escape đóng menu; chuyển 1300px hiển thị liên kết và ẩn nút menu. Không tràn ngang, không có lỗi JS. Kiểm tra hồi quy chọn ngày và nút số lượng vẫn đạt.
