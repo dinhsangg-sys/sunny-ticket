@@ -10,3 +10,8 @@ body #header{flex-direction:row;flex-wrap:wrap}#header #user-tools{float:none;mi
 #nav-sidebar .module caption a.section{color:var(--sunny-ink)}body .submit-row input[type=submit]{background:#f1c544;color:#193f36}body .submit-row input[type=submit].default{background:#193f36;color:#fff}body .submit-row a.deletelink:link,body .submit-row a.deletelink:visited{color:#fff}body .submit-row input[type=submit]:hover{background:#e2b630}body .submit-row input[type=submit].default:hover{background:#285c4d}
 
 html body.app-online{--button-bg:#f1c544;--button-fg:#193f36;--button-hover-bg:#e5b936}
+
+/* Native single-select must have room for padding and the full text line. */
+body select:not([multiple]){height:44px!important;min-height:44px;line-height:normal;padding:8px 30px 8px 10px;box-sizing:border-box;vertical-align:middle}body .form-row select:not([multiple]){max-width:100%}@media(max-width:767px){body select:not([multiple]){font-size:16px}}
+
+body #nav-sidebar .module caption a.section:link,body #nav-sidebar .module caption a.section:visited{color:var(--sunny-ink)}body.model-serviceticketgroup #content-main .submit-row,body.model-serviceoption #content-main .submit-row{position:static}

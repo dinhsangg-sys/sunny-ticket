@@ -1,3 +1,7 @@
+# Bản 1.25.0 — Lịch riêng từng vé và sửa ô chọn quản trị
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_25_0.md).
+
 # Bản 1.24.0 — Lịch dịch vụ và giao diện quản trị Sunny
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_24_0.md).

@@ -56,9 +56,12 @@ def prices(request,slug):
     try:day=day_value(request.GET.get('date'))
     except ValueError as exc:return JsonResponse({'error':str(exc)},status=400)
     try:ensure_available(service,day)
-    except ValueError as exc:return JsonResponse({'date':day.isoformat(),'options':[{'id':c['id'],'available':False} for c in choices(service)],'message':str(exc).split(' / ')[language(request)=='en']})
+    except ValueError as exc:return JsonResponse({'date':day.isoformat(),'options':[{'id':c['id'],'available':False,'unavailable_reason':'schedule'} for c in choices(service)],'message':str(exc).split(' / ')[language(request)=='en']})
     rows=[]
     for choice in choices(service):
+        try:ensure_available(service,day,choice['option'])
+        except ValueError:
+            rows.append({'id':choice['id'],'available':False,'unavailable_reason':'schedule'});continue
         try:
             unit,_,_=quote(service,day,choice['option'])
             opt=choice['option']

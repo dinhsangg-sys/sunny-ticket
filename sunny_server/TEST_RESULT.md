@@ -1,3 +1,11 @@
+# 1.25.0 — Lịch riêng từng vé và ô chọn quản trị
+
+- 103 tests apps.online/apps.souvenirs đạt; 5 kiểm thử lịch vé được chạy lại sau chỉnh điều hướng lưu và đạt.
+- Kiểm tra mới: lịch dịch vụ ưu tiên dù vé có khoảng rộng hơn; khoảng riêng gồm cả ngày đầu/cuối; nghỉ riêng chỉ ngừng một vé; lịch chọn ngày lấy hợp các vé còn hoạt động; API khóa từng dòng vé; giá giới thiệu theo lịch; giỏ và tạo QR không bỏ qua lịch riêng; trang quản trị lưu lịch/ngày nghỉ không cần trường vé ẩn.
+- Playwright/Edge đạt: ngày nghỉ chung bị vô hiệu hóa, ngày nghỉ riêng vẫn chọn được khi có vé khác; vé ngừng không nhập số lượng nhưng vé khác vẫn đặt; lịch không tự đóng khi chuyển tháng; ô select đủ chiều cao cho chữ; quản trị và 320px. Ảnh output/ticket-calendar-admin.png, output/ticket-calendar-public.png.
+- Bộ browser quản trị hiện có cũng đạt. check, makemigrations --check --dry-run và git diff --check đạt.
+- Migration online.0015 bổ sung lịch vé; dữ liệu cũ không có giới hạn riêng. Không triển khai máy chủ hoặc tạo giao dịch thật trong kiểm thử.
+
 # 1.24.0 — Lịch hoạt động và giao diện quản trị Sunny
 
 - Bộ apps.online/apps.souvenirs: 98 tests đạt. Sau tích hợp theme, 27 tests online core/management/calendar đạt.

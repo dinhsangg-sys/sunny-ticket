@@ -135,6 +135,8 @@ class ServiceOption(models.Model):
     online_price=models.PositiveBigIntegerField('Giá online mặc định (đ)',null=True,blank=True)
     published_price=models.PositiveBigIntegerField('Giá công bố (đ)',null=True,blank=True)
     strike_published_price=models.BooleanField('Gạch ngang giá công bố',default=False)
+    available_from=models.DateField('Vé có hiệu lực từ ngày',null=True,blank=True)
+    available_until=models.DateField('Vé có hiệu lực đến ngày',null=True,blank=True)
     title=models.CharField('Tên lựa chọn (vd ECO · Người lớn)',max_length=180)
     title_en=models.CharField('Tên lựa chọn tiếng Anh',max_length=180,blank=True)
     ticket_id=models.CharField('Loại vé trong Ticket Management',max_length=120)
@@ -148,6 +150,7 @@ class ServiceOption(models.Model):
         verbose_name='Lựa chọn vé online'
         verbose_name_plural='Lựa chọn vé online'
     def clean(self):
+        if self.available_from and self.available_until and self.available_until<self.available_from:raise ValidationError({'available_until':'Ngày kết thúc phải từ ngày bắt đầu trở đi.'})
         if self.group_id:
             if self.group.service_id!=self.service_id:raise ValidationError('Nhóm vé phải thuộc dịch vụ này.')
             self.group_name=self.group.name;self.group_name_en=self.group.name_en
@@ -167,6 +170,20 @@ class ServiceOption(models.Model):
         labels={'adult':'Adult','child':'Child','senior':'Senior'}
         return ((self.group.name_en or self.group.name) if self.group_id else (self.group_name_en or self.group_name))+' · '+labels.get(self.audience,self.audience) if self.group_name and self.audience else (self.title_en or self.title)
     def __str__(self):return str(self.service)+' — '+self.display_title
+
+class OptionClosure(models.Model):
+    option=models.ForeignKey(ServiceOption,on_delete=models.PROTECT,related_name='closures',verbose_name='Vé online')
+    starts_on=models.DateField('Ngừng vé từ ngày')
+    ends_on=models.DateField('Ngừng vé đến ngày')
+    reason=models.CharField('Lý do nội bộ',max_length=300)
+    active=models.BooleanField('Đang khóa',default=True)
+    class Meta:
+        ordering=['starts_on','pk']
+        verbose_name='Khoảng nghỉ riêng của vé'
+        verbose_name_plural='Các khoảng nghỉ riêng của vé'
+    def clean(self):
+        if self.starts_on and self.ends_on and self.ends_on<self.starts_on:raise ValidationError({'ends_on':'Ngày kết thúc phải từ ngày bắt đầu trở đi.'})
+    def __str__(self):return str(self.starts_on)+' – '+str(self.ends_on)
 
 class CartOrder(models.Model):
     id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)

@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 from PIL import Image
 from apps.legacy.models import Workspace
-from .models import Service,Article,OnlinePrice,OnlineOrder,ServiceOption,CartOrder,ServiceFAQ,ServiceTicketGroup,ServiceClosure
+from .models import Service,Article,OnlinePrice,OnlineOrder,ServiceOption,CartOrder,ServiceFAQ,ServiceTicketGroup,ServiceClosure,OptionClosure
 
 class WebsiteAdmin(admin.ModelAdmin):
     class Media:
@@ -53,7 +53,7 @@ class ServiceOptionForm(forms.ModelForm):
         data=Workspace.objects.filter(pk=1).values_list('data',flat=True).first() or {}
         choices=[(t['id'],t.get('name',t['id'])+' — '+t.get('product','')) for t in data.get('ticketTypes',[]) if t.get('active',True)]
         if self.instance.pk and self.instance.ticket_id not in dict(choices):choices.append((self.instance.ticket_id,self.instance.ticket_id+' (đã dừng)'))
-        self.fields['ticket_id']=forms.ChoiceField(label='Loại vé có sẵn',choices=[('','Chọn loại vé')]+choices)
+        if 'ticket_id' in self.fields:self.fields['ticket_id']=forms.ChoiceField(label='Loại vé có sẵn',choices=[('','Chọn loại vé')]+choices)
 
 from django.forms.models import BaseInlineFormSet
 from django.urls import reverse
@@ -62,13 +62,15 @@ from django.utils.html import format_html
 class GroupOptionForm(ServiceOptionForm):
     class Meta:
         model=ServiceOption
-        fields=['ticket_id','audience','published_price','online_price','strike_published_price','active','sort_order']
+        fields=['ticket_id','audience','published_price','online_price','strike_published_price','available_from','available_until','active','sort_order']
     def __init__(self,*args,group=None,**kwargs):
         self.parent_group=group
         super().__init__(*args,**kwargs)
         if group:
             self.instance.service_id=group.service_id
             self.instance.group=group
+        self.fields['available_from'].help_text='Để trống nếu theo lịch chung. Lịch dịch vụ luôn được ưu tiên.'
+        self.fields['available_until'].help_text='Bao gồm ngày cuối. Có thể đặt rộng hơn lịch chung nhưng vé chỉ bán trong lịch dịch vụ.'
         self.fields['audience'].required=True
         self.fields['online_price'].required=True
         self.fields['online_price'].help_text='Giá mặc định cho Digital. Khách thanh toán theo giá này.'
@@ -102,7 +104,12 @@ class GroupOptionInline(admin.StackedInline):
     formset=GroupOptionFormSet
     extra=0
     can_delete=False
-    fields=[('ticket_id','audience'),('published_price','online_price'),'strike_published_price',('active','sort_order')]
+    fields=[('ticket_id','audience'),('published_price','online_price'),'strike_published_price',('available_from','available_until'),'calendar_link',('active','sort_order')]
+    readonly_fields=['calendar_link']
+    def calendar_link(self,obj):
+        if not obj.pk:return 'Lưu vé trước để khai báo khoảng nghỉ riêng.'
+        return format_html('<a class="button" href="{}">Ngày nghỉ riêng của vé →</a>',reverse('admin:online_serviceoption_change',args=[obj.pk]))
+    calendar_link.short_description='Ngày ngừng vé riêng'
     verbose_name='Vé và giá Digital'
     verbose_name_plural='Các vé trong nhóm — chọn vé gốc và nhập giá ngay tại đây'
     def has_view_permission(self,request,obj=None):return request.user.has_perm('online.view_service') or request.user.has_perm('online.change_service')
@@ -138,6 +145,7 @@ class TicketGroupInline(admin.TabularInline):
 
 @admin.register(ServiceTicketGroup)
 class TicketGroupAdmin(WebsiteAdmin):
+    save_on_top=True
     fields=['service','name','name_en','sort_order','service_link']
     readonly_fields=['service','service_link']
     inlines=[GroupOptionInline]
@@ -216,13 +224,36 @@ class SiteContactAdmin(WebsiteAdmin):
     def has_add_permission(self,request):return super().has_add_permission(request) and not SiteContact.objects.exists()
     def has_delete_permission(self,request,obj=None):return False
 
+class OptionClosureInline(admin.TabularInline):
+    model=OptionClosure
+    extra=0
+    fields=['starts_on','ends_on','reason','active']
+    def has_view_permission(self,request,obj=None):return request.user.has_perm('online.view_service') or request.user.has_perm('online.change_service')
+    def has_change_permission(self,request,obj=None):return request.user.has_perm('online.change_service')
+    def has_add_permission(self,request,obj=None):return request.user.has_perm('online.change_service')
+    def has_delete_permission(self,request,obj=None):return request.user.has_perm('online.change_service')
+
 @admin.register(ServiceOption)
 class ServiceOptionAdmin(WebsiteAdmin):
+    save_on_top=True
     def get_model_perms(self,request):return {}
     form=ServiceOptionForm
-    list_display=['title','service','group_name','audience','ticket_id','active']
-    list_filter=['service','audience','active']
-    search_fields=['title','ticket_id']
+    fields=['service','group','ticket_id','audience','available_from','available_until','group_link']
+    readonly_fields=['service','group','ticket_id','audience','group_link']
+    inlines=[OptionClosureInline]
+    def group_link(self,obj):
+        if not obj.group_id:return 'Vé chưa có nhóm. Quay lại dịch vụ để kiểm tra.'
+        return format_html('<a href="{}">← Quay lại nhóm vé và giá</a>',reverse('admin:online_serviceticketgroup_change',args=[obj.group_id]))
+    group_link.short_description='Nhóm vé'
+    def has_view_permission(self,request,obj=None):return request.user.has_perm('online.view_service') or request.user.has_perm('online.change_service')
+    def has_change_permission(self,request,obj=None):return request.user.has_perm('online.change_service')
+    def has_add_permission(self,request):return False
+    def has_delete_permission(self,request,obj=None):return False
+    def response_post_save_change(self,request,obj):
+        if obj.group_id:
+            from django.shortcuts import redirect
+            return redirect('admin:online_serviceticketgroup_change',object_id=obj.group_id)
+        return super().response_post_save_change(request,obj)
 
 @admin.register(CartOrder)
 class CartOrderAdmin(WebsiteAdmin):
