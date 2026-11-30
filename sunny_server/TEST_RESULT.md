@@ -1,3 +1,7 @@
+# 1.26.7 — Thu gọn khoảng cách
+
+- Playwright/Edge đạt 320/390px: chú thích/hình/đường cong/dòng nhỏ đúng thứ tự, không chồng chữ, không tràn ngang; desktop giữ nguyên. Đã kiểm tra ảnh render sau khi giảm khoảng cách khoảng 64px.
+
 # 1.26.6 — Chú thích ô cửa
 
 - Playwright/Edge đạt 320/390px: chú thích nằm trên hình, hai dòng nhỏ nằm dưới đường cong và trước phần giới thiệu, không tràn ngang; desktop giữ thứ tự cũ. Đã xem ảnh render.

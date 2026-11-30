@@ -1,3 +1,7 @@
+# Bản 1.26.7 — Thu gọn cụm ô cửa trên điện thoại
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_7.md).
+
 # Bản 1.26.6 — Chú thích ô cửa không chồng đường cong
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_6.md).
