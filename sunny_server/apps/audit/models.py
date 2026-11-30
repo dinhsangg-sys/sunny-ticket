@@ -11,6 +11,7 @@ class AuditLog(models.Model):
 class NotificationRead(models.Model):
     user=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
     activity=models.ForeignKey(AuditLog,on_delete=models.CASCADE,related_name='read_receipts')
+    cleared=models.BooleanField(default=False)
     read_at=models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints=[models.UniqueConstraint(fields=['user','activity'],name='unique_activity_reader')]

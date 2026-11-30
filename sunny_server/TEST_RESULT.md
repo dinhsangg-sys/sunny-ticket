@@ -1,3 +1,9 @@
+# 1.26.1 — Clear all và hai nhóm thông báo
+
+- 6 kiểm thử audit đạt: phân quyền/CSRF, từng người đọc, phân trang, rollback, nhóm online chỉ một dòng mỗi đơn và chuyển nhóm khi hủy, Clear all riêng tài khoản và giữ hoạt động mới sau mốc dọn.
+- Playwright/Edge đạt: chuyển hai nhóm, Clear all dọn danh sách không mở đơn, badge, menu 9 mục, quay lại, Escape và mobile. Đã xem ảnh render.
+- JS syntax và makemigrations --check --dry-run đạt. Dùng dữ liệu giả lập, không xóa đơn thực tế.
+
 # 1.26.0 — Thông báo, email và menu hệ thống
 
 - 23 tests: audit (phân quyền, CSRF, từng người đọc, phân trang, rollback, admin signals, render chuông), email đơn mới sau commit/không gửi lặp khi submit lại, SMTP lỗi giữ nguyên đơn, mặc định info, nội dung pending/cash/paid, giỏ và thanh toán.

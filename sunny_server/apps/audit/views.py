@@ -2,6 +2,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
+from django.db import transaction
+from django.db.models import Max
 from django.views.decorators.cache import never_cache
 from .models import AuditLog,NotificationRead
 
@@ -23,17 +25,37 @@ def activity_title(action):
 def feed(request):
     if not permitted(request.user):return JsonResponse({'error':'Không được phép.'},status=403)
     if request.method=='POST':
+        if request.POST.get('action')=='clear_all':
+            try:through=int(request.POST.get('through',''))
+            except (TypeError,ValueError):return JsonResponse({'error':'Mốc thông báo không hợp lệ.'},status=400)
+            if through<0:return JsonResponse({'error':'Mốc thông báo không hợp lệ.'},status=400)
+            with transaction.atomic():
+                ids=AuditLog.objects.filter(pk__lte=through).values_list('pk',flat=True)
+                NotificationRead.objects.bulk_create([NotificationRead(user=request.user,activity_id=key,cleared=True) for key in ids],ignore_conflicts=True,batch_size=500)
+                NotificationRead.objects.filter(user=request.user,activity_id__lte=through).update(cleared=True)
+            return JsonResponse({'ok':True})
         try:key=int(request.POST.get('id',''))
         except (TypeError,ValueError):return JsonResponse({'error':'Thông báo không hợp lệ.'},status=400)
         activity=AuditLog.objects.filter(pk=key).first()
         if not activity:return JsonResponse({'error':'Không tìm thấy.'},status=404)
         NotificationRead.objects.get_or_create(user=request.user,activity=activity)
         return JsonResponse({'ok':True})
+    from apps.online.models import CartOrder
+    active=CartOrder.objects.filter(status__in=['pending','paid']).exclude(email_state__in=['sent','external'])
+    targets=['/online/staff/cart/'+str(key)+'/' for key in active.values_list('pk',flat=True)]
+    # Keep one notification per outstanding order, chosen before dismissals so old
+    # events cannot reappear when its latest notification is cleared.
+    latest=AuditLog.objects.filter(target__in=targets).values('target').annotate(last=Max('pk')).values('last')
+    hidden=NotificationRead.objects.filter(user=request.user,cleared=True).values('activity_id')
+    read=NotificationRead.objects.filter(user=request.user).values('activity_id')
+    base=AuditLog.objects.exclude(pk__in=hidden)
+    groups={'online':base.filter(pk__in=latest),'other':base.exclude(target__in=targets)}
+    counts={key:qs.exclude(pk__in=read).count() for key,qs in groups.items()}
+    category=request.GET.get('category','online')
+    if category not in groups:return JsonResponse({'error':'Nhóm thông báo không hợp lệ.'},status=400)
     try:before=int(request.GET.get('before','0'))
     except ValueError:before=0
-    read=NotificationRead.objects.filter(user=request.user).values('activity_id')
-    queryset=AuditLog.objects.select_related('user').order_by('-pk')
-    unread=queryset.exclude(pk__in=read).count()
+    queryset=groups[category].select_related('user').order_by('-pk')
     if before:queryset=queryset.filter(pk__lt=before)
     rows=list(queryset[:30]);seen=set(NotificationRead.objects.filter(user=request.user,activity_id__in=[x.pk for x in rows]).values_list('activity_id',flat=True))
-    return JsonResponse({'unread':unread,'next':rows[-1].pk if len(rows)==30 else None,'items':[{'id':x.pk,'title':activity_title(x.action),'details':x.details,'actor':x.user.username if x.user else 'Hệ thống','time':timezone.localtime(x.created_at).strftime('%d/%m/%Y %H:%M'),'url':x.target if x.target.startswith('/') and not x.target.startswith('//') else '/management/','read':x.pk in seen} for x in rows]})
+    return JsonResponse({'unread':sum(counts.values()),'counts':counts,'through':AuditLog.objects.aggregate(last=Max('pk'))['last'] or 0,'category':category,'next':rows[-1].pk if len(rows)==30 else None,'items':[{'id':x.pk,'title':activity_title(x.action),'details':x.details,'actor':x.user.username if x.user else 'Hệ thống','time':timezone.localtime(x.created_at).strftime('%d/%m/%Y %H:%M'),'url':x.target if x.target.startswith('/') and not x.target.startswith('//') else '/management/','read':x.pk in seen} for x in rows]})

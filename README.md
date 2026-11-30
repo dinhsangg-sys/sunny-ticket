@@ -1,3 +1,7 @@
+# Bản 1.26.1 — Clear all và phân nhóm thông báo
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_1.md).
+
 # Bản 1.26.0 — Thông báo, email đơn mới và Khai báo hệ thống
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_26_0.md).
