@@ -1,3 +1,7 @@
+# Bản 1.28.2 — Giữ bố cục hai bài độc lập
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_28_2.md).
+
 # Bản 1.28.1 — Ảnh popup dùng chung khi chuyển tiếng Anh
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_28_1.md).

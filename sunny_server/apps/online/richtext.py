@@ -40,8 +40,8 @@ def render_body(value):
 class RichTextWidget(forms.Textarea):
     template_name='online/widgets/richtext.html'
     class Media:
-        css={'all':('/static/css/service_editor.css?v=1.28.1','/static/css/image_details.css?v=1.28.1')}
-        js=('/static/js/service_editor.js?v=1.28.1','/static/js/image_details.js?v=1.28.1')
+        css={'all':('/static/css/service_editor.css?v=1.28.2','/static/css/image_details.css?v=1.28.2')}
+        js=('/static/js/service_editor.js?v=1.28.2','/static/js/image_details.js?v=1.28.2')
     def get_context(self,name,value,attrs):
         context=super().get_context(name,value,attrs)
         context['widget']['rendered']=render_body(value)
@@ -96,19 +96,3 @@ def popup_figures(value):
     if not str(value or '').startswith(MARKER):return {}
     parser=PopupFigures();parser.feed(sanitize(str(value)[len(MARKER):]));parser.close()
     return parser.figures
-
-def english_body_with_shared_popups(vietnamese,english):
-    """Keep authored English text; inherit only missing image popup cards."""
-    if not english:return vietnamese
-    shared=popup_figures(vietnamese)
-    if not shared:return english
-    existing=popup_figures(english)
-    missing={src:html for src,html in shared.items() if src not in existing}
-    if not missing:return english
-    html=str(render_body(english))
-    # Upgrade an ordinary English copy of the same image instead of duplicating it.
-    def upgrade(match):
-        source=re.search(r'\bsrc="([^"]+)"',match.group(0))
-        return missing.pop(source.group(1),match.group(0)) if source else match.group(0)
-    html=re.sub(r'<img\b[^>]*>',upgrade,html)
-    return MARKER+html+''.join(missing.values())

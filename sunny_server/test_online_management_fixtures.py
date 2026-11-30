@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as folder:
     from apps.online.richtext import MARKER
     description='Là màn mở đầu hoành tráng, Sinh Mệnh mở ra câu chuyện về Hội An.\n' * 18
     service.body=MARKER+'<figure data-sunny-image-detail="1" data-title="Màn 1: Sinh Mệnh" data-title-en="Act 1: Life" data-description-en="Discover the story of Hoi An through this opening act." data-description="'+escape(description,quote=True)+'"><img src="/online/inline-images/'+'a'*32+'/" alt="Màn 1: Sinh Mệnh"><figcaption>Màn 1: Sinh Mệnh</figcaption></figure>'
-    service.body_en='Existing English article about the service.'
+    service.body_en=MARKER+'<p>Life introduction</p>'+service.body[len(MARKER):]+'<p>Wedding introduction</p>'
     service.save()
     user=Client();user.force_login(admin)
     output={'service':user.get('/admin/online/service/'+str(service.pk)+'/change/').content.decode(),'group':user.get('/admin/online/serviceticketgroup/'+str(group.pk)+'/change/').content.decode(),'public':user.get('/services/hoi-an/?lang=vi').content.decode(),'prices':user.get('/services/hoi-an/prices/',{'date':str(timezone.localdate())}).json()}

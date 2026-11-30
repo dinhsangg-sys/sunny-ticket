@@ -1,3 +1,9 @@
+# 1.28.2 — Vị trí popup trong bài Anh
+
+- 4 tests richtext đạt: bài Anh không bị tự thêm ảnh; popup giữa đoạn mở đầu và đoạn tiếp theo giữ nguyên thứ tự, không sửa dữ liệu gốc; ảnh/mã và metadata vẫn được lọc an toàn.
+- Playwright/Edge đạt: chèn lại popup đã có vào vị trí con trỏ trong bài Anh, di chuyển ảnh cũ không tạo trùng, thứ tự trước đoạn tiếp theo; sửa ảnh/xem trước/upload, popup song ngữ và mobile tiếp tục đạt.
+- Không có migration mới. Không đọc hoặc sửa database kinh doanh.
+
 # 1.28.1 — Popup ở trang tiếng Anh
 
 - 4 tests richtext đạt: bài Anh cũ vẫn giữ văn bản và nhận popup còn thiếu, không trùng ảnh, giữ popup Anh riêng, fallback khi chưa có bài Anh, không đổi dữ liệu gốc, escape/allowlist metadata Anh và tương thích ảnh cũ.
