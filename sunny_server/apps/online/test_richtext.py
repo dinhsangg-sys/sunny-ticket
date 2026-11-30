@@ -41,3 +41,23 @@ class RichTextTests(TestCase):
         self.assertNotIn('data-description',sanitize('<div data-description="private">text</div>'))
         self.assertNotIn('data-description',sanitize('<figure data-description="private">text</figure>'))
         self.assertIn('data-title="'+'a'*200+'"',sanitize('<figure data-sunny-image-detail="1" data-title="'+'a'*250+'">'))
+
+    def test_english_inherits_missing_popup_without_losing_english_text(self):
+        from .language import localized
+        from .models import Service
+        from .richtext import popup_figures,english_body_with_shared_popups
+        card=MARKER+'<figure data-sunny-image-detail="1" data-title="Sinh Mệnh" data-description="Tiếng Việt" data-title-en="Life" data-description-en="English description"><img src="/online/inline-images/'+'b'*32+'/" alt="Sinh Mệnh"></figure>'
+        service=Service(body=card,body_en='Existing English article')
+        result=localized(service,'en').body
+        self.assertIn('Existing English article',result)
+        self.assertIn('data-title-en="Life"',result)
+        self.assertEqual(len(popup_figures(result)),1)
+        self.assertEqual(localized(service,'vi').body,card)
+        self.assertEqual(service.body_en,'Existing English article')
+        self.assertEqual(english_body_with_shared_popups(card,result),result)
+        ordinary=MARKER+'<p>English intro</p><img src="/online/inline-images/'+'b'*32+'/" alt="Old English image">'
+        self.assertEqual(str(render_body(english_body_with_shared_popups(card,ordinary))).count('<img '),1)
+        self.assertIn('English intro',english_body_with_shared_popups(card,ordinary))
+        explicit=card.replace('Sinh Mệnh','Manual English').replace('English description','Manual description')
+        self.assertEqual(english_body_with_shared_popups(card,explicit),explicit)
+        self.assertEqual(english_body_with_shared_popups(card,''),card)

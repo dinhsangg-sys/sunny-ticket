@@ -13,7 +13,9 @@ def language(request):
 def localized(obj,lang):
     result=copy.copy(obj)
     if lang=='en':
-        for field in ('title','summary','body'):setattr(result,field,getattr(obj,field+'_en','') or getattr(obj,field))
+        for field in ('title','summary'):setattr(result,field,getattr(obj,field+'_en','') or getattr(obj,field))
+        from .richtext import english_body_with_shared_popups
+        result.body=english_body_with_shared_popups(getattr(obj,'body',''),getattr(obj,'body_en',''))
     return result
 
 MESSAGES={

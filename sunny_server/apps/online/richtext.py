@@ -23,7 +23,7 @@ class Cleaner(HTMLParser):
             url=attrs.get('href','').strip()
             if url.startswith(('https://','http://','mailto:','tel:')) or (url.startswith('/') and not url.startswith('//')):safe.append(('href',url))
         if tag=='figure' and attrs.get('data-sunny-image-detail')=='1':
-            safe=[('data-sunny-image-detail','1'),('data-title',attrs.get('data-title','')[:200]),('data-description',attrs.get('data-description','')[:10000])]
+            safe=[('data-sunny-image-detail','1'),('data-title',attrs.get('data-title','')[:200]),('data-description',attrs.get('data-description','')[:10000]),('data-title-en',attrs.get('data-title-en','')[:200]),('data-description-en',attrs.get('data-description-en','')[:10000])]
         if tag=='img':
             src=attrs.get('src','')
             if not re.fullmatch(r'/online/inline-images/[0-9a-f]{32}/',src):return
@@ -40,8 +40,8 @@ def render_body(value):
 class RichTextWidget(forms.Textarea):
     template_name='online/widgets/richtext.html'
     class Media:
-        css={'all':('/static/css/service_editor.css?v=1.28.0','/static/css/image_details.css?v=1.28.0')}
-        js=('/static/js/service_editor.js?v=1.28.0','/static/js/image_details.js?v=1.28.0')
+        css={'all':('/static/css/service_editor.css?v=1.28.1','/static/css/image_details.css?v=1.28.1')}
+        js=('/static/js/service_editor.js?v=1.28.1','/static/js/image_details.js?v=1.28.1')
     def get_context(self,name,value,attrs):
         context=super().get_context(name,value,attrs)
         context['widget']['rendered']=render_body(value)
@@ -64,3 +64,51 @@ def image(request,key):
     try:response=FileResponse(default_storage.open('online/inline/'+key+'.jpg','rb'),content_type='image/jpeg')
     except FileNotFoundError:raise Http404()
     response['X-Content-Type-Options']='nosniff';return response
+
+
+class PopupFigures(HTMLParser):
+    """Collect only sanitized popup figures and their local image identity."""
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.figures={};self.parts=[];self.depth=0;self.src=''
+    def handle_starttag(self,tag,attrs):
+        attrs=dict(attrs)
+        if tag=='figure' and (self.depth or attrs.get('data-sunny-image-detail')=='1'):
+            if not self.depth:self.parts=[];self.src=''
+            self.depth+=1
+        if self.depth:
+            self.parts.append(self.get_starttag_text())
+            if tag=='img' and not self.src:self.src=attrs.get('src','')
+    def handle_endtag(self,tag):
+        if not self.depth:return
+        self.parts.append('</'+tag+'>')
+        if tag=='figure':
+            self.depth-=1
+            if not self.depth and self.src:self.figures[self.src]=''.join(self.parts)
+    def handle_data(self,data):
+        if self.depth:self.parts.append(data)
+    def handle_entityref(self,name):
+        if self.depth:self.parts.append('&'+name+';')
+    def handle_charref(self,name):
+        if self.depth:self.parts.append('&#'+name+';')
+
+def popup_figures(value):
+    if not str(value or '').startswith(MARKER):return {}
+    parser=PopupFigures();parser.feed(sanitize(str(value)[len(MARKER):]));parser.close()
+    return parser.figures
+
+def english_body_with_shared_popups(vietnamese,english):
+    """Keep authored English text; inherit only missing image popup cards."""
+    if not english:return vietnamese
+    shared=popup_figures(vietnamese)
+    if not shared:return english
+    existing=popup_figures(english)
+    missing={src:html for src,html in shared.items() if src not in existing}
+    if not missing:return english
+    html=str(render_body(english))
+    # Upgrade an ordinary English copy of the same image instead of duplicating it.
+    def upgrade(match):
+        source=re.search(r'\bsrc="([^"]+)"',match.group(0))
+        return missing.pop(source.group(1),match.group(0)) if source else match.group(0)
+    html=re.sub(r'<img\b[^>]*>',upgrade,html)
+    return MARKER+html+''.join(missing.values())

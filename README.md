@@ -1,3 +1,7 @@
+# Bản 1.28.1 — Ảnh popup dùng chung khi chuyển tiếng Anh
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_28_1.md).
+
 # Bản 1.28.0 — Ảnh mở popup giới thiệu
 
 Xem [hướng dẫn cập nhật và cách soạn](sunny_server/UPGRADE_1_28_0.md).

@@ -14,15 +14,15 @@
  }
  function open(figure,button){
   const image=figure.querySelector('img');if(!image)return;if(!dialog)build();opener=button;
-  dialog.querySelector('h2').textContent=figure.dataset.title||image.alt||(english()?'Experience details':'Chi tiết trải nghiệm');
-  const description=dialog.querySelector('.sunny-image-description');description.textContent=figure.dataset.description||'';
-  const large=dialog.querySelector('.sunny-image-large');large.src=image.src;large.alt=image.alt||figure.dataset.title||'';
+  dialog.querySelector('h2').textContent=(english()&&figure.dataset.titleEn||figure.dataset.title)||image.alt||(english()?'Experience details':'Chi tiết trải nghiệm');
+  const description=dialog.querySelector('.sunny-image-description');description.textContent=(english()&&figure.dataset.descriptionEn||figure.dataset.description)||'';
+  const large=dialog.querySelector('.sunny-image-large');large.src=image.src;large.alt=(english()&&figure.dataset.titleEn)||image.alt||figure.dataset.title||'';
   oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();dialog.scrollTop=0;description.scrollTop=0;
  }
  function enhance(){document.querySelectorAll('.prose figure[data-sunny-image-detail="1"],.sunny-preview figure[data-sunny-image-detail="1"]').forEach(figure=>{
   if(figure.querySelector('.sunny-image-trigger'))return;const image=figure.querySelector('img');if(!image)return;
   const button=document.createElement('button');button.type='button';button.className='sunny-image-trigger';
-  const title=figure.dataset.title||image.alt||(english()?'View details':'Xem chi tiết');button.setAttribute('aria-label',title+' — '+(english()?'View details':'Xem chi tiết'));button.setAttribute('aria-haspopup','dialog');
+  const title=(english()&&figure.dataset.titleEn||figure.dataset.title)||image.alt||(english()?'View details':'Xem chi tiết');image.alt=title;button.setAttribute('aria-label',title+' — '+(english()?'View details':'Xem chi tiết'));button.setAttribute('aria-haspopup','dialog');
   const label=document.createElement('span');label.className='sunny-image-card-title';label.textContent=title;
   const hint=document.createElement('small');hint.textContent=english()?'View details ↗':'Xem chi tiết ↗';button.append(image,label,hint);figure.replaceChildren(button);button.onclick=()=>open(figure,button);
  })}

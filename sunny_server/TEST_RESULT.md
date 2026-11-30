@@ -1,3 +1,9 @@
+# 1.28.1 — Popup ở trang tiếng Anh
+
+- 4 tests richtext đạt: bài Anh cũ vẫn giữ văn bản và nhận popup còn thiếu, không trùng ảnh, giữ popup Anh riêng, fallback khi chưa có bài Anh, không đổi dữ liệu gốc, escape/allowlist metadata Anh và tương thích ảnh cũ.
+- Playwright/Edge đạt với đúng tình huống lỗi: bài Việt có popup song ngữ nhưng body_en chỉ có văn bản. Trang Anh vẫn hiện một ảnh và mở đúng English title/description. Kiểm tra lại sửa/chèn ảnh trong editor, preview, đóng popup/focus và mobile đều đạt.
+- Django check và JS syntax đạt. Không có migration mới; không truy cập dữ liệu kinh doanh.
+
 # 1.28.0 — Popup ảnh giới thiệu dịch vụ
 
 - Đã xem video mẫu 7 giây và ảnh chụp: popup tiêu đề/mô tả có cuộn ở trên, ảnh lớn ở dưới, nút đóng góc phải.
