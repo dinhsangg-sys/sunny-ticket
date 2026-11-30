@@ -13,6 +13,7 @@ from apps.legacy.models import SePayIntent,Workspace
 from apps.legacy.sepay import customer_data
 from .models import Service,ServiceOption,OnlineOrder,CartOrder
 from .forms import CartCheckoutForm
+from .calendar import public_calendar,ensure_available,ensure_order_available,order_issues
 from .language import public_render,language
 from .views import quote,session_hash,checkout_ready,order_ready,owner
 
@@ -45,8 +46,8 @@ def ticket_groups(service):
     return list(groups.values())
 
 def service_page(request,service):
-    options=choices(service)
-    return public_render(request,'online/service.html',{'item':service,'options':options,'ticket_groups':ticket_groups(service),'today':timezone.localdate().isoformat(),'last_day':(timezone.localdate()+timedelta(days=365)).isoformat(),'show_weather':True})
+    options=choices(service);calendar=public_calendar(service)
+    return public_render(request,'online/service.html',{'item':service,'options':options,'ticket_groups':ticket_groups(service),'service_calendar':calendar,'today':calendar['selected'],'first_day':calendar['min'],'last_day':calendar['max'],'show_weather':True})
 
 @never_cache
 @require_GET
@@ -54,6 +55,8 @@ def prices(request,slug):
     service=get_object_or_404(Service,slug=slug,published=True)
     try:day=day_value(request.GET.get('date'))
     except ValueError as exc:return JsonResponse({'error':str(exc)},status=400)
+    try:ensure_available(service,day)
+    except ValueError as exc:return JsonResponse({'date':day.isoformat(),'options':[{'id':c['id'],'available':False} for c in choices(service)],'message':str(exc).split(' / ')[language(request)=='en']})
     rows=[]
     for choice in choices(service):
         try:
@@ -86,7 +89,7 @@ def add(request,slug):
         request.session[DIRECT_KEY if direct else CART_KEY]=cart
         return redirect('online-buy-now-checkout' if direct else 'online-cart')
     except (ValueError,KeyError,TypeError) as exc:error=str(exc)
-    return public_render(request,'online/service.html',{'item':service,'options':choices(service),'ticket_groups':ticket_groups(service),'today':request.POST.get('visit_date',timezone.localdate().isoformat()),'last_day':(timezone.localdate()+timedelta(days=365)).isoformat(),'show_weather':True,'error':error})
+    return public_render(request,'online/service.html',{'item':service,'options':choices(service),'ticket_groups':ticket_groups(service),'service_calendar':public_calendar(service),'first_day':public_calendar(service)['min'],'today':request.POST.get('visit_date',timezone.localdate().isoformat()),'last_day':(timezone.localdate()+timedelta(days=365)).isoformat(),'show_weather':True,'error':error})
 
 def resolved(request,selected_only=False,direct=False):
     rows=[]
@@ -193,6 +196,7 @@ def order_page(request,key):
                 if order.payment_method=='cash':
                     if method=='cash':return redirect('online-cart-order',key=order.pk)
                     raise ValueError('Đã gửi yêu cầu giao vé. Liên hệ Sunny trước khi đổi phương thức. / Contact Sunny before changing the delivery payment method.')
+                ensure_order_available(order)
                 if method=='cash':
                     if not order_ready():raise ValueError('Chưa thể nhận yêu cầu. / Orders are temporarily unavailable.')
                     if order.intent_id:raise ValueError('Đơn đã tạo QR. Liên hệ Sunny để kiểm tra trước khi đổi sang tiền mặt. / A QR already exists. Contact Sunny before switching to cash.')
@@ -214,11 +218,11 @@ def order_page(request,key):
         except ValueError as exc:error=str(exc)
         except (IntegrityError,OperationalError):error='Đang xử lý. / Processing, please reload.'
     current=state(order)
-    response=public_render(request,'online/cart_order.html',{'order':order,'lines':order.lines.all(),'state':current,'label':label(current,language(request)),'payment':customer_data(order.intent) if order.intent_id else None,'error':error,'qr_ready':checkout_ready()})
+    response=public_render(request,'online/cart_order.html',{'order':order,'lines':order.lines.all(),'state':current,'label':label(current,language(request)),'payment':customer_data(order.intent) if order.intent_id else None,'error':error,'qr_ready':checkout_ready(),'calendar_issues':order_issues(order)})
     response['Referrer-Policy']='same-origin';return response
 
 @never_cache
 @require_GET
 def status(request,key):
     order=customer_order(request,key);current=state(order)
-    return JsonResponse({'state':current,'label':label(current,language(request))})
+    return JsonResponse({'state':current,'label':label(current,language(request)),'schedule_blocked':bool(order_issues(order))})

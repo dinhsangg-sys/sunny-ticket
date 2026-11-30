@@ -1,3 +1,12 @@
+# 1.24.0 — Lịch hoạt động và giao diện quản trị Sunny
+
+- Bộ apps.online/apps.souvenirs: 98 tests đạt. Sau tích hợp theme, 27 tests online core/management/calendar đạt.
+- Kiểm tra lịch: giới hạn ngày có tính ngày đầu/cuối; khoảng nghỉ một/nhiều ngày và bỏ khóa; ngày sai; giá API/giỏ bị chặn; giữ đơn cũ nhưng chặn QR/cash mới; giao dịch ngân hàng hợp lệ tới sau khi khóa vẫn ghi nhận và được đánh dấu; giá giới thiệu tìm ngày còn hoạt động.
+- Playwright/Edge lịch đạt: ngày nghỉ bị vô hiệu hóa, chọn ngày mở, kiểm tra giá lại, lý do nội bộ không lộ, tab lịch ở admin, English và 320px.
+- Theme Sunny Admin: tổng quan, biểu mẫu dịch vụ/lịch, danh sách người dùng, chế độ tối, trang đăng nhập và 390px đã kiểm tra. Ảnh output/sunny-admin-dashboard.png, output/sunny-admin-service.png và output/service-calendar-desktop.png.
+- makemigrations --check --dry-run, system check và git diff --check đạt. Migration online.0014 thêm lịch; không sửa khoản thu/đơn cũ.
+- Tất cả preview và tests dùng dữ liệu tách biệt; không giao dịch/ngắt hay triển khai máy chủ thật.
+
 # 1.23.3 — Hủy đơn chưa thu tiền và kiểm tra bắt buộc
 
 - 93 tests apps.online và apps.souvenirs đạt. Kiểm thử hủy được chạy lại sau khi thêm thông báo thành công: 3 tests đạt.

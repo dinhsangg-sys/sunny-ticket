@@ -4,6 +4,7 @@ from django.utils import timezone
 from apps.legacy.models import Workspace
 from apps.legacy.counter import default_cost
 from .models import OnlinePrice
+from .calendar import candidates as calendar_candidates,ensure_available
 
 
 def attach_card_prices(services):
@@ -21,7 +22,7 @@ def attach_card_prices(services):
         for option in service.options.filter(active=True,online_price__isnull=False):
             if service.card_price_source=='default':continue
             if service.card_price_source=='option' and option.pk!=service.card_price_option_id:continue
-            days={today}
+            days=calendar_candidates(service,today,last)
             for cost in data.get('costPrices',[]):
                 if cost.get('ticketId')!=option.ticket_id:continue
                 for field in ('from','to'):
@@ -50,7 +51,7 @@ def attach_card_prices(services):
         for price,option,ticket_id in candidates:
             start=max(today,price.starts_on);end=min(last,price.ends_on or last)
             peers=[p for p in rows if p.service_id==service.pk and p.option_id==price.option_id]
-            days={start}
+            days=calendar_candidates(service,start,end)
             for peer in peers:
                 if peer.ends_on and start<=peer.ends_on+timedelta(days=1)<=end:days.add(peer.ends_on+timedelta(days=1))
             for cost in data.get('costPrices',[]):
@@ -63,7 +64,9 @@ def attach_card_prices(services):
             for day in sorted(days):
                 matching=[p for p in peers if p.starts_on<=day and (not p.ends_on or p.ends_on>=day)]
                 if len(matching)!=1 or matching[0].pk!=price.pk:continue
-                try:default_cost(data,ticket_id,day.isoformat())
+                try:
+                    ensure_available(service,day)
+                    default_cost(data,ticket_id,day.isoformat())
                 except (ValueError,KeyError,TypeError):continue
                 available=True;break
             if not available:continue

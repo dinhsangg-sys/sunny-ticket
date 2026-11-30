@@ -15,6 +15,7 @@ from apps.audit.models import AuditLog
 from .models import CartOrder,OrderTicket
 from .views import can_process,email_ready
 from .cart import state
+from .calendar import order_issues
 
 
 def checked_file(upload):
@@ -118,7 +119,7 @@ def process(request,key):
         except (ValueError,OSError,RuntimeError) as exc:error=str(exc)
         except (IntegrityError,OperationalError):error='Có thao tác đồng thời. Tải lại để kiểm tra.'
     order.refresh_from_db()
-    return render(request,'online/process_cart.html',{'order':order,'lines':order.lines.select_related('service'),'tickets':order.tickets.all(),'error':error,'can_cancel_order':request.user.is_superuser and order.status=='pending' and not order.intent_id and not order.paid_at,'cash_pending':order.status=='pending' and order.payment_method=='cash' and order.cash_requested_at is not None,'can_collect_cash':request.user.is_superuser or request.user.has_perm('online.collect_cash_orders'),'ready':order.status=='paid' and state(order)!='review','can_send':order.email_state=='pending','can_reconcile':order.can_reconcile})
+    return render(request,'online/process_cart.html',{'order':order,'lines':order.lines.select_related('service'),'tickets':order.tickets.all(),'error':error,'calendar_issues':order_issues(order),'can_cancel_order':request.user.is_superuser and order.status=='pending' and not order.intent_id and not order.paid_at,'cash_pending':order.status=='pending' and order.payment_method=='cash' and order.cash_requested_at is not None,'can_collect_cash':request.user.is_superuser or request.user.has_perm('online.collect_cash_orders'),'ready':order.status=='paid' and state(order)!='review','can_send':order.email_state=='pending','can_reconcile':order.can_reconcile})
 
 @login_required
 @never_cache

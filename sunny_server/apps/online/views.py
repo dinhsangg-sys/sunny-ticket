@@ -18,6 +18,7 @@ from apps.legacy.sepay import ready,customer_data
 from apps.audit.models import AuditLog
 from .models import Service,Article,OnlinePrice,OnlineOrder
 from .forms import CheckoutForm
+from .calendar import blocked
 from .language import language,public_render,text
 
 def public_root(request):
@@ -61,6 +62,8 @@ def order_ready():return settings.ONLINE_CHECKOUT_ENABLED and email_ready() and 
 def checkout_ready():return settings.ONLINE_CHECKOUT_ENABLED and ready() and email_ready() and owner() is not None
 
 def quote(service,day,option=None):
+    from .calendar import ensure_available
+    ensure_available(service,day)
     if option is None and service.ticket_groups.exists():raise ValueError('Vui lòng chọn lại vé trong nhóm vé của dịch vụ. / Please select a ticket from this service.')
     data=Workspace.objects.filter(pk=1).values_list('data',flat=True).first() or {}
     ticket_id=option.ticket_id if option else service.ticket_id
@@ -131,6 +134,8 @@ def order_page(request,key):
                 if order.status!='pending':raise ValueError('Đơn đã được xử lý.')
                 if not checkout_ready():raise ValueError('Thanh toán đang tạm đóng. Không chuyển tiền khi chưa có QR hợp lệ.')
                 if not order.intent_id:
+                    from .calendar import ensure_available
+                    ensure_available(order.service,order.visit_date)
                     if timezone.now()>order.created_at+timedelta(minutes=30) or order.visit_date<timezone.localdate():raise ValueError('Đơn đã quá thời hạn giữ giá 30 phút. Đặt lại để kiểm tra giá mới; không chuyển tiền theo đơn cũ.')
                     Workspace.objects.get_or_create(pk=1)
                     intent=SePayIntent.objects.create(owner=owner(),booking_id='ONLINE-'+str(order.pk),booking_code=order.code,booking_version=1,booking_fingerprint=order.fingerprint,code='STP'+str(uuid.uuid4().int%10**18).zfill(18),amount=order.total,bank_code=settings.SEPAY_BANK_CODE,gateway=settings.SEPAY_GATEWAY,account_number=settings.SEPAY_ACCOUNT_NUMBER,account_name=settings.SEPAY_ACCOUNT_NAME,mode=settings.SEPAY_MODE,expires_at=timezone.now()+timedelta(seconds=settings.SEPAY_TTL_SECONDS))
@@ -139,14 +144,14 @@ def order_page(request,key):
         except (IntegrityError,OperationalError):error='Đơn đang được cập nhật. Tải lại trang trước khi thử lại.'
     state,label=order_state(order)
     payment=customer_data(order.intent) if order.intent_id else None
-    response=public_render(request,'online/order.html',{'order':order,'state':state,'label':label,'payment':payment,'error':error})
+    response=public_render(request,'online/order.html',{'order':order,'state':state,'label':label,'payment':payment,'error':error,'schedule_blocked':blocked(order.service,order.visit_date)})
     response['Referrer-Policy']='same-origin';return response
 
 @never_cache
 @require_GET
 def status(request,key):
     order=customer_order(request,key);state,label=order_state(order)
-    return JsonResponse({'state':state,'label':text(label,language(request))})
+    return JsonResponse({'state':state,'label':text(label,language(request)),'schedule_blocked':blocked(order.service,order.visit_date)})
 
 def can_process(user):return user.is_active and (user.is_superuser or user.has_perm('online.process_orders')) and permitted(user,'view') and permitted(user,'create')
 
@@ -177,9 +182,11 @@ def queue(request):
     carts=CartOrder.objects.filter(Q(status='paid')|Q(status='pending',payment_method='cash',cash_requested_at__isnull=False))
     if request.GET.get('cancelled')=='1':carts=CartOrder.objects.filter(status='cancelled')
     elif request.GET.get('all')!='1':carts=carts.exclude(email_state__in=['sent','external'])
-    carts=carts.prefetch_related('lines')[:200]
+    carts=list(carts.prefetch_related('lines__service')[:200])
+    from .calendar import order_issues
+    for cart in carts:cart.calendar_issues=order_issues(cart)
     rows=[]
     orders=OnlineOrder.objects.filter(status='paid',cart__isnull=True).select_related('service','assigned_to','intent')[:200]
     for order in orders:
-        state,label=order_state(order);rows.append({'order':order,'state':state,'label':label,'mine':order.assigned_to_id==request.user.pk,'available':not order.assigned_to_id})
+        state,label=order_state(order);rows.append({'order':order,'state':state,'label':label,'calendar_blocked':blocked(order.service,order.visit_date),'mine':order.assigned_to_id==request.user.pk,'available':not order.assigned_to_id})
     return render(request,'online/queue.html',{'rows':rows,'carts':carts,'error':error})

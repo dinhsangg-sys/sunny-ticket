@@ -3,7 +3,7 @@ from django.contrib import admin
 from django.core.exceptions import ValidationError
 from PIL import Image
 from apps.legacy.models import Workspace
-from .models import Service,Article,OnlinePrice,OnlineOrder,ServiceOption,CartOrder,ServiceFAQ,ServiceTicketGroup
+from .models import Service,Article,OnlinePrice,OnlineOrder,ServiceOption,CartOrder,ServiceFAQ,ServiceTicketGroup,ServiceClosure
 
 class WebsiteAdmin(admin.ModelAdmin):
     class Media:
@@ -156,21 +156,30 @@ class ServiceFAQInline(admin.StackedInline):
     extra=0
     fields=['question','keywords','answer','question_en','answer_en','active']
 
+class ServiceClosureInline(admin.TabularInline):
+    model=ServiceClosure
+    extra=0
+    fields=['starts_on','ends_on','reason','active']
+    def has_view_permission(self,request,obj=None):return request.user.has_perm('online.view_service') or request.user.has_perm('online.change_service')
+    def has_change_permission(self,request,obj=None):return request.user.has_perm('online.change_service')
+    def has_add_permission(self,request,obj=None):return request.user.has_perm('online.change_service') or request.user.has_perm('online.add_service')
+    def has_delete_permission(self,request,obj=None):return request.user.has_perm('online.change_service')
+
 @admin.register(Service)
 class ServiceAdmin(WebsiteAdmin):
     form=ServiceForm
     change_form_template='admin/online/service/change_form.html'
-    inlines=[TicketGroupInline]
+    inlines=[TicketGroupInline,ServiceClosureInline]
     exclude=['ticket_id']
     fieldsets=[
         ('Thông tin dịch vụ',{'fields':['title','slug','summary','image']}),
         ('Bài giới thiệu tiếng Việt',{'fields':['body']}),
         ('Nội dung tiếng Anh',{'fields':['title_en','summary_en','body_en']}),
+        ('Thời gian hoạt động',{'fields':['available_from','available_until'],'classes':['service-calendar-fields'],'description':'Áp dụng theo ngày sử dụng, bao gồm cả ngày đầu và ngày cuối. Để trống nếu không giới hạn. Ngày nghỉ bên dưới được ưu tiên khóa.'}),
         ('Hiển thị & giá giới thiệu',{'fields':['published','sort_order','card_price_source','card_price_option']}),
     ]
     class Media:
         css={'all':('css/online_management.css',)}
-        js=('js/online_management.js',)
     def get_form(self,request,obj=None,**kwargs):
         form=super().get_form(request,obj,**kwargs)
         form.base_fields['card_price_source'].choices=[('auto','Tự chọn giá thấp nhất'),('option','Chọn vé để hiển thị Giá từ')]
