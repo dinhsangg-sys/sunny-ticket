@@ -28,7 +28,7 @@ def public_root(request):
     return homepage(request)
 
 @require_GET
-def homepage(request):return public_render(request,'online/home.html',{'services':Service.objects.filter(published=True)[:6],'articles':Article.objects.filter(published=True)[:3]})
+def homepage(request):return public_render(request,'online/home.html',{'services':Service.objects.filter(published=True)[:6],'articles':Article.objects.filter(published=True)[:3],'show_weather':True})
 
 @require_GET
 def services(request):return public_render(request,'online/list.html',{'services':Service.objects.filter(published=True),'articles':None,'title':'Những trải nghiệm ở Hội An','show_weather':True})

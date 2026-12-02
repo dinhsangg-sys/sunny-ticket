@@ -24,6 +24,9 @@ class Cleaner(HTMLParser):
             if url.startswith(('https://','http://','mailto:','tel:')) or (url.startswith('/') and not url.startswith('//')):safe.append(('href',url))
         if tag=='figure' and attrs.get('data-sunny-image-detail')=='1':
             safe=[('data-sunny-image-detail','1'),('data-title',attrs.get('data-title','')[:200]),('data-description',attrs.get('data-description','')[:10000]),('data-title-en',attrs.get('data-title-en','')[:200]),('data-description-en',attrs.get('data-description-en','')[:10000])]
+            media=attrs.get('data-media-src','');kind=attrs.get('data-media-kind','')
+            if re.fullmatch(r'/online/inline-media/[0-9a-f]{32}/(?:mp4|mp3|m4a|wav)/',media) and ((kind=='video' and media.endswith('/mp4/')) or (kind=='audio' and not media.endswith('/mp4/'))):
+                safe.extend([('data-media-kind',kind),('data-media-src',media)])
         if tag=='img':
             src=attrs.get('src','')
             if not re.fullmatch(r'/online/inline-images/[0-9a-f]{32}/',src):return
@@ -40,8 +43,8 @@ def render_body(value):
 class RichTextWidget(forms.Textarea):
     template_name='online/widgets/richtext.html'
     class Media:
-        css={'all':('/static/css/service_editor.css?v=1.28.2','/static/css/image_details.css?v=1.28.2')}
-        js=('/static/js/service_editor.js?v=1.28.2','/static/js/image_details.js?v=1.28.2')
+        css={'all':('/static/css/service_editor.css?v=1.29.0','/static/css/image_details.css?v=1.29.0')}
+        js=('/static/js/service_editor.js?v=1.29.0','/static/js/image_details.js?v=1.29.0')
     def get_context(self,name,value,attrs):
         context=super().get_context(name,value,attrs)
         context['widget']['rendered']=render_body(value)

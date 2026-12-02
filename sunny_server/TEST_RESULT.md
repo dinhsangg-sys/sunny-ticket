@@ -1,3 +1,11 @@
+# 1.29.0 — Popup video/âm thanh và thời tiết
+
+- 9 tests đạt: media permission/CSRF, loại tệp/giới hạn, MP4/MP3/M4A/WAV, public GET/HEAD, byte range 206 đầu/đuôi/tua, 416 sai/tràn/range quá dài, MIME/nosniff và metadata allowlist; richtext và bài Việt/Anh độc lập; thời tiết trang chủ/dịch vụ.
+- Playwright/Edge đạt: không tải media khi lướt bài, preload none và không autoplay; phát MP4 thật bằng video mẫu người dùng trên máy kiểm thử và WAV thử; dừng/hủy src khi đóng hoặc Escape; editor upload video/audio, ảnh đại diện và xem trước. Video mẫu không được đưa vào mã nguồn/website.
+- Kiểm tra hồi quy ảnh popup đạt: sửa/chèn ảnh, thứ tự bài Anh, song ngữ, focus/đóng và ảnh thường.
+- Thời tiết kiểm tra ở 320/390/430px, Việt/Anh, trang chủ/dịch vụ, Partly cloudy/Thunderstorms possible: đầy đủ chữ, không cắt/không tràn; Partly cloudy chỉ chiếm một dòng. Kiểm thử bằng Edge theo kích thước điện thoại, chưa kiểm tra trên iPhone vật lý.
+- Đã xem ảnh render trình phát video/audio và header. JS syntax, Django check và makemigrations --check --dry-run đạt; không có migration mới. Dữ liệu thử dùng SQLite và media tạm, không tạo đơn hoặc gửi email thật.
+
 # 1.28.2 — Vị trí popup trong bài Anh
 
 - 4 tests richtext đạt: bài Anh không bị tự thêm ảnh; popup giữa đoạn mở đầu và đoạn tiếp theo giữ nguyên thứ tự, không sửa dữ liệu gốc; ảnh/mã và metadata vẫn được lọc an toàn.

@@ -171,10 +171,10 @@ class OnlineTests(TestCase):
         self.assertEqual(self.client.get('/online/orders/'+str(order.pk)+'/status/',{'lang':'en'}).json()['label'],'Awaiting payment')
         self.hook(intent)
         self.assertEqual(self.client.get('/online/orders/'+str(order.pk)+'/status/',{'lang':'en'}).json()['label'],'Payment received — Tickets will be emailed')
-    def test_weather_board_only_on_experience_pages_and_keeps_booking_working(self):
+    def test_weather_board_on_home_and_experience_pages_and_keeps_booking_working(self):
         self.assertContains(self.client.get('/services/'),'data-weather-board')
         self.assertContains(self.client.get('/services/hoi-an/'),'data-weather-board')
-        self.assertNotContains(self.client.get('/discover/'),'data-weather-board')
+        self.assertContains(self.client.get('/discover/'),'data-weather-board')
         self.assertNotContains(self.client.get('/stories/'),'data-weather-board')
         self.assertContains(self.client.get('/services/',{'lang':'en'}),'Hoi An weather')
 

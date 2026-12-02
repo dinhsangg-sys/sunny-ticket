@@ -1,3 +1,7 @@
+# Bản 1.29.0 — Popup video/âm thanh và thời tiết điện thoại
+
+Xem [hướng dẫn cập nhật và sử dụng](sunny_server/UPGRADE_1_29_0.md).
+
 # Bản 1.28.2 — Giữ bố cục hai bài độc lập
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_28_2.md).

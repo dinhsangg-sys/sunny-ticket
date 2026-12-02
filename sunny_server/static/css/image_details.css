@@ -9,3 +9,5 @@
 .sunny-image-description{clear:both;max-height:34dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.8 Arial,sans-serif;scrollbar-color:#d8a325 #f0eee4;padding-right:10px}
 .sunny-image-large{display:block;width:100%;height:auto;margin:0;object-fit:contain;background:#f1f1eb}
 @media(max-width:640px){.prose figure[data-sunny-image-detail],.sunny-preview figure[data-sunny-image-detail]{width:100%;margin:12px 0}.sunny-image-copy{padding:24px 20px 20px}.sunny-image-copy h2{font-size:24px}.sunny-image-description{max-height:32dvh}}
+
+.sunny-media-placeholder{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:16/10;background:linear-gradient(135deg,#e6ecde,#fff0be);color:#193f36;font-size:52px}.sunny-popup-player{display:block;width:100%;max-height:60dvh;background:#142c25}.sunny-popup-media audio{padding:14px;background:#f4f3e8}.sunny-player-message{padding:0 20px;color:#8a5613;font-size:13px}.sunny-player-message:empty{display:none}.sunny-media-download{display:inline-block;margin:12px 20px 20px;text-decoration:underline;font-size:13px}

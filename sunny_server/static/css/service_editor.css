@@ -6,3 +6,5 @@
 .sunny-image-editor details{margin:0 0 18px;padding:12px;background:#f3f5eb;border-radius:7px}.sunny-image-editor details summary{cursor:pointer;margin-bottom:12px;font-weight:600}
 
 .sunny-shared-images .sunny-shared-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.sunny-shared-list button{display:flex;flex-direction:column;gap:8px;background:#f5f3e7;text-align:left}.sunny-shared-list img{width:100%;height:110px;object-fit:cover;border-radius:5px}.sunny-toolbar [hidden]{display:none}
+
+.sunny-image-editor [hidden]{display:none}.sunny-editable figure[data-media-kind]::before{display:block;margin-bottom:8px;color:#193f36;font-weight:700;content:"▶ Video"}.sunny-editable figure[data-media-kind="audio"]::before{content:"♫ Âm thanh"}.sunny-poster-status{display:block;font-weight:400;font-size:12px;margin-top:5px}
