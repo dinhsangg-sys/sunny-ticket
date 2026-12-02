@@ -12,7 +12,7 @@
   dialog.addEventListener('close',()=>{stop();document.body.style.overflow=oldOverflow;opener?.focus({preventScroll:true})});
  }
  function open(figure,button){
-  const image=figure.querySelector('img'),kind=mediaKind(figure);if(!image&&!kind)return;if(!dialog)build();stop();opener=button;
+  const image=figure.querySelector('img'),kind=mediaKind(figure);if(!image&&!kind&&!figure.dataset.mapPoint)return;if(!dialog)build();stop();opener=button;
   const title=(english()&&figure.dataset.titleEn||figure.dataset.title)||image?.alt||(english()?'Experience details':'Chi tiết trải nghiệm');dialog.querySelector('h2').textContent=title;
   const description=dialog.querySelector('.sunny-image-description');description.textContent=(english()&&figure.dataset.descriptionEn||figure.dataset.description)||'';
   if(kind){
@@ -22,7 +22,7 @@
    player.src=figure.dataset.mediaSrc;
    const note=document.createElement('p');note.className='sunny-player-message';note.setAttribute('role','status');player.addEventListener('error',()=>{note.textContent=english()?'Cannot play this file. You can download it below.':'Chưa phát được tệp này. Anh/chị có thể tải tệp bên dưới.'});
    const download=document.createElement('a');download.href=figure.dataset.mediaSrc;download.download='';download.className='sunny-media-download';download.textContent=english()?'Download file ↗':'Tải tệp ↗';media.append(player,note,download);
-  }else{const large=image.cloneNode(true);large.className='sunny-image-large';large.alt=title;media.append(large)}
+  }else if(image){const large=image.cloneNode(true);large.className='sunny-image-large';large.alt=title;media.append(large)}
   oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();dialog.scrollTop=0;description.scrollTop=0;
  }
  function enhance(){document.querySelectorAll('.prose figure[data-sunny-image-detail="1"],.sunny-preview figure[data-sunny-image-detail="1"]').forEach(figure=>{
@@ -33,6 +33,7 @@
   const label=document.createElement('span');label.className='sunny-image-card-title';label.textContent=title;
   const hint=document.createElement('small');hint.textContent=kind==='video'?(english()?'Watch video ↗':'Xem video ↗'):kind==='audio'?(english()?'Listen ↗':'Nghe giới thiệu ↗'):(english()?'View details ↗':'Xem chi tiết ↗');button.append(label,hint);figure.replaceChildren(button);button.onclick=()=>open(figure,button);
  })}
+ document.addEventListener('sunny:open-popup',event=>{const detail=event.detail;if(detail?.figure instanceof HTMLElement&&detail?.opener instanceof HTMLElement)open(detail.figure,detail.opener)});
  function start(){enhance();new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true})}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

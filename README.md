@@ -1,3 +1,7 @@
+# Bản 1.30.0 — Bản đồ tương tác riêng trong bài dịch vụ
+
+Xem [hướng dẫn cài đặt và đặt điểm trên bản đồ](sunny_server/UPGRADE_1_30_0.md).
+
 # Bản 1.29.0 — Popup video/âm thanh và thời tiết điện thoại
 
 Xem [hướng dẫn cập nhật và sử dụng](sunny_server/UPGRADE_1_29_0.md).

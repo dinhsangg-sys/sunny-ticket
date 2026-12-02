@@ -1,3 +1,11 @@
+# 1.30.0 — Bản đồ tương tác
+
+- 12 tests backend đạt: tọa độ, số/ID điểm, giới hạn 100 điểm, metadata/URL nội bộ, lọc HTML và roundtrip; bài/dịch vụ độc lập; hồi quy richtext và media upload/ranges.
+- Playwright/Edge đạt ở 320/390/1366px: vị trí điểm, không tràn ngang, mở popup ảnh/mô tả/âm thanh, zoom/đặt lại, bản đồ lớn và popup lồng, bài Anh không tự kế thừa bản đồ.
+- Editor: upload ảnh, thêm/sửa/di chuyển điểm, hủy không đổi nội dung, lưu vào bài, xem trước nhiều bản đồ; chủ động dùng lại bản đồ Việt trong bài Anh.
+- Hồi quy popup video/âm thanh đạt. JS syntax và makemigrations --check --dry-run đạt; không có migration mới. Đã xem ảnh render mobile và trình soạn với bản đồ mẫu. Chưa kiểm tra trên iPhone vật lý.
+- Fixture dùng SQLite/media tạm; không sửa dữ liệu kinh doanh, tạo đơn hay gửi email thật. Ảnh bản đồ người dùng chỉ dùng kiểm thử cục bộ, không đưa vào repository.
+
 # 1.29.0 — Popup video/âm thanh và thời tiết
 
 - 9 tests đạt: media permission/CSRF, loại tệp/giới hạn, MP4/MP3/M4A/WAV, public GET/HEAD, byte range 206 đầu/đuôi/tua, 416 sai/tràn/range quá dài, MIME/nosniff và metadata allowlist; richtext và bài Việt/Anh độc lập; thời tiết trang chủ/dịch vụ.

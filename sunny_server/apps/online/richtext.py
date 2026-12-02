@@ -27,6 +27,9 @@ class Cleaner(HTMLParser):
             media=attrs.get('data-media-src','');kind=attrs.get('data-media-kind','')
             if re.fullmatch(r'/online/inline-media/[0-9a-f]{32}/(?:mp4|mp3|m4a|wav)/',media) and ((kind=='video' and media.endswith('/mp4/')) or (kind=='audio' and not media.endswith('/mp4/'))):
                 safe.extend([('data-media-kind',kind),('data-media-src',media)])
+        if tag=='figure' and attrs.get('data-sunny-map')=='1':
+            from .map_content import points_attribute
+            safe=[('data-sunny-map','1'),('data-map-title',attrs.get('data-map-title','')[:200]),('data-map-title-en',attrs.get('data-map-title-en','')[:200]),('data-map-points',points_attribute(attrs.get('data-map-points','[]')))]
         if tag=='img':
             src=attrs.get('src','')
             if not re.fullmatch(r'/online/inline-images/[0-9a-f]{32}/',src):return
@@ -43,8 +46,8 @@ def render_body(value):
 class RichTextWidget(forms.Textarea):
     template_name='online/widgets/richtext.html'
     class Media:
-        css={'all':('/static/css/service_editor.css?v=1.29.0','/static/css/image_details.css?v=1.29.0')}
-        js=('/static/js/service_editor.js?v=1.29.0','/static/js/image_details.js?v=1.29.0')
+        css={'all':('/static/css/service_editor.css?v=1.30.0','/static/css/image_details.css?v=1.30.0','/static/css/interactive_map.css?v=1.30.0')}
+        js=('/static/js/service_editor.js?v=1.30.0','/static/js/image_details.js?v=1.30.0','/static/js/map_viewer.js?v=1.30.0','/static/js/map_editor.js?v=1.30.0')
     def get_context(self,name,value,attrs):
         context=super().get_context(name,value,attrs)
         context['widget']['rendered']=render_body(value)

@@ -35,6 +35,11 @@ with tempfile.TemporaryDirectory() as folder:
         video='<figure data-sunny-image-detail="1" data-title="Video giới thiệu" data-description="Video minh họa" data-title-en="Introduction video" data-description-en="A video introduction" data-media-kind="video" data-media-src="/online/inline-media/'+'b'*32+'/mp4/"><img src="/online/inline-images/'+'a'*32+'/" alt="Video"><figcaption>Video giới thiệu</figcaption></figure>'
         audio='<figure data-sunny-image-detail="1" data-title="Thuyết minh âm thanh" data-description="Nghe câu chuyện Hội An" data-title-en="Audio introduction" data-description-en="Listen to the story" data-media-kind="audio" data-media-src="/online/inline-media/'+'c'*32+'/wav/"><figcaption>Âm thanh</figcaption></figure>'
         service.body+=video+audio;service.body_en+=video+audio
+    if os.environ.get('SUNNY_MAP_FIXTURE')=='1':
+        points=[{'id':'one','number':1,'x':25,'y':50,'title':'Khu vực một','titleEn':'First area','description':'Giới thiệu khu vực','descriptionEn':'Area introduction','imageSrc':'/online/inline-images/'+'a'*32+'/'},{'id':'two','number':2,'x':70,'y':40,'title':'Khu vực hai','description':'Chỉ có mô tả'},{'id':'three','number':3,'x':55,'y':70,'title':'Âm thanh','mediaKind':'audio','mediaSrc':'/online/inline-media/'+'c'*32+'/wav/'}]
+        map_html='<figure data-sunny-map="1" data-map-title="Bản đồ Ký Ức" data-map-title-en="Memories map" data-map-points="'+escape(json.dumps(points),quote=True)+'"><img src="/online/inline-images/'+'a'*32+'/"><figcaption>Bản đồ Ký Ức</figcaption></figure>'
+        service.body=MARKER+'<p>Trước bản đồ</p>'+map_html+'<p>Sau bản đồ</p>'
+        service.body_en=MARKER+'<p>Independent English introduction</p>'
     service.save()
     user=Client();user.force_login(admin)
     output={'service':user.get('/admin/online/service/'+str(service.pk)+'/change/').content.decode(),'group':user.get('/admin/online/serviceticketgroup/'+str(group.pk)+'/change/').content.decode(),'public':user.get('/services/hoi-an/?lang=vi').content.decode(),'prices':user.get('/services/hoi-an/prices/',{'date':str(timezone.localdate())}).json()}
