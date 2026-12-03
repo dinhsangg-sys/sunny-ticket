@@ -76,6 +76,18 @@ CACHES = {
 }
 
 ONLINE_ADMIN_EMAIL = os.environ.get('ONLINE_ADMIN_EMAIL','info@sunnygovn.com')
+SUPPORT_EMAIL = os.environ.get('SUPPORT_EMAIL','info@sunnygovn.com')
+SUPPORT_IMAP_HOST = os.environ.get('SUPPORT_IMAP_HOST','')
+SUPPORT_IMAP_PORT = int(os.environ.get('SUPPORT_IMAP_PORT','993'))
+SUPPORT_IMAP_USER = os.environ.get('SUPPORT_IMAP_USER','info@sunnygovn.com')
+SUPPORT_IMAP_PASSWORD = os.environ.get('SUPPORT_IMAP_PASSWORD','')
+SUPPORT_IMAP_FOLDER = os.environ.get('SUPPORT_IMAP_FOLDER','INBOX')
+SUPPORT_SMTP_HOST = os.environ.get('SUPPORT_SMTP_HOST','')
+SUPPORT_SMTP_PORT = int(os.environ.get('SUPPORT_SMTP_PORT',str(EMAIL_PORT)))
+SUPPORT_SMTP_USER = os.environ.get('SUPPORT_SMTP_USER','')
+SUPPORT_SMTP_PASSWORD = os.environ.get('SUPPORT_SMTP_PASSWORD','')
+SUPPORT_SMTP_USE_TLS = os.environ.get('SUPPORT_SMTP_USE_TLS','1' if EMAIL_USE_TLS else '0') == '1'
+SUPPORT_SMTP_USE_SSL = os.environ.get('SUPPORT_SMTP_USE_SSL','1' if EMAIL_USE_SSL else '0') == '1'
 
 
 # Local FAQ assistant only: no paid API, model or external chat dependency.

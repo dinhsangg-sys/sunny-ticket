@@ -1,6 +1,7 @@
 from django.test import TestCase,override_settings
 from django.core import mail
 from django.utils import timezone,translation
+from django.utils.formats import date_format
 from . import tests as legacy_tests,test_cart as cart_tests
 from .payments import notify_admin
 
@@ -16,7 +17,8 @@ class BookingEmailTests(TestCase):
         message=mail.outbox[0];self.assertEqual(message.to,['admin@example.test'])
         self.assertIn('Delivery request',message.subject);self.assertIn('NOT PAID',message.body)
         html=message.alternatives[0][0]
-        for text in ['Customer details','Selected experiences','Visit date','Quantity','Unit price','1,200,000 VND',order.code,order.email,order.phone,'Nov','Staff sign-in']:self.assertIn(text,html)
+        with translation.override('en'):created_month=date_format(timezone.localtime(order.created_at),'M')
+        for text in ['Customer details','Selected experiences','Visit date','Quantity','Unit price','1,200,000 VND',order.code,order.email,order.phone,created_month,'Staff sign-in']:self.assertIn(text,html)
         self.assertIn('&lt;script&gt;',html);self.assertNotIn('<script>unsafe()',html)
         order.refresh_from_db();self.assertEqual(order.notification_state,'sent')
     def test_paid_notification_and_pending_bank_guard(self):

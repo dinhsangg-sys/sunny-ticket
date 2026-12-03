@@ -1,3 +1,7 @@
+# Bản 1.31.0 — Tra cứu đơn và hỗ trợ khách hàng qua email
+
+Xem [hướng dẫn cài đặt, cấu hình info@ và đồng bộ thư](sunny_server/UPGRADE_1_31_0.md). Bản này có migration mới và cần cấu hình IMAP để nhận email khách trả lời.
+
 # Bản 1.30.1 — Nút Book now nổi trên trang dịch vụ
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_30_1.md).

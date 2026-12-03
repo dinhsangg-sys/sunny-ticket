@@ -2,6 +2,42 @@ import uuid
 from django.db import models
 from django.core.exceptions import ValidationError
 
+class SupportRequest(models.Model):
+    id=models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
+    submission_id=models.UUIDField(unique=True)
+    name=models.CharField(max_length=120)
+    email=models.EmailField()
+    phone=models.CharField(max_length=40)
+    subject=models.CharField(max_length=200)
+    language=models.CharField(max_length=2,default='en')
+    status=models.CharField(max_length=20,default='open',choices=[('open','Cần phản hồi'),('waiting','Chờ khách phản hồi'),('closed','Đã hoàn tất')])
+    created_at=models.DateTimeField(auto_now_add=True)
+    updated_at=models.DateTimeField(auto_now=True)
+    class Meta:
+        ordering=['-updated_at']
+        permissions=[('manage_support','Quản lý và phản hồi yêu cầu hỗ trợ khách hàng')]
+        verbose_name='Yêu cầu hỗ trợ khách hàng'
+    @property
+    def code(self):return 'SP-'+self.id.hex[:12].upper()
+    def __str__(self):return self.code
+
+class SupportMessage(models.Model):
+    request=models.ForeignKey(SupportRequest,on_delete=models.PROTECT,related_name='messages')
+    author=models.ForeignKey('accounts.User',on_delete=models.SET_NULL,null=True,blank=True)
+    direction=models.CharField(max_length=12,choices=[('customer','Khách hàng'),('staff','Sunny'),('system','Hệ thống')])
+    body=models.TextField(max_length=10000)
+    header_id=models.CharField(max_length=255,unique=True)
+    reply_id=models.UUIDField(unique=True,null=True,blank=True)
+    delivery=models.CharField(max_length=12,default='received',choices=[('received','Đã nhận'),('sending','Đang gửi'),('sent','Máy chủ mail đã nhận'),('uncertain','Chưa rõ kết quả gửi')])
+    created_at=models.DateTimeField(auto_now_add=True)
+    class Meta:ordering=['created_at','pk']
+
+class SupportMailbox(models.Model):
+    key=models.CharField(max_length=64,primary_key=True)
+    uidvalidity=models.CharField(max_length=40)
+    last_uid=models.PositiveBigIntegerField(default=0)
+    locked_until=models.DateTimeField(null=True,blank=True)
+
 class Service(models.Model):
     title=models.CharField('Tên dịch vụ',max_length=180)
     slug=models.SlugField(unique=True,max_length=180)

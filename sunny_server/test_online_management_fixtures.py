@@ -45,5 +45,23 @@ with tempfile.TemporaryDirectory() as folder:
     output={'service':user.get('/admin/online/service/'+str(service.pk)+'/change/').content.decode(),'group':user.get('/admin/online/serviceticketgroup/'+str(group.pk)+'/change/').content.decode(),'public':user.get('/services/hoi-an/?lang=vi').content.decode(),'prices':user.get('/services/hoi-an/prices/',{'date':str(timezone.localdate())}).json()}
     output['public_en']=user.get('/services/hoi-an/?lang=en').content.decode()
     output['i18n']=user.get('/admin/jsi18n/').content.decode()
+    if os.environ.get('SUNNY_SUPPORT_FIXTURE')=='1':
+        from apps.online.models import SupportRequest,SupportMessage,CartOrder
+        import uuid
+        customer=Client()
+        values={'submission_id':str(uuid.uuid4()),'name':'Alex Guest','email':'alex@example.test','phone':'+84932548145','subject':'Please check my booking','body':'I would like to check the date for my tickets.'}
+        output['contact']=customer.get('/contact/?lang=en').content.decode()
+        output['contact_vi']=customer.get('/contact/?lang=vi').content.decode()
+        output['contact_success']=customer.post('/contact/?lang=en',values).content.decode()
+        ticket=SupportRequest.objects.get()
+        user.post('/online/support/'+str(ticket.pk)+'/',{'action':'reply','reply_id':uuid.uuid4(),'body':'Hello Alex, your request is being checked. We will confirm the visit date by email.'})
+        SupportMessage.objects.create(request=ticket,direction='customer',body='Thank you! Please let me know when the tickets are ready.',header_id='fixture-inbound')
+        output['support_process']=user.get('/online/support/'+str(ticket.pk)+'/').content.decode()
+        output['support_queue']=user.get('/online/support/?status=all').content.decode()
+        output['conversation']={'status':'Cần phản hồi','items':[{'id':100000,'direction':'customer','body':'A new email reply while you are typing.','actor':'Alex Guest','time':'03/12/2026 14:00','delivery':''}]}
+        output['complaints']=customer.get('/help/complaints/?lang=en').content.decode()
+        order=CartOrder.objects.create(request_id=uuid.uuid4(),session_hash='test',fingerprint='test',customer_name='Alex',email='alex@example.test',phone='+84932548145',total=540000,status='paid',email_state='sent')
+        output['lookup']=customer.post('/orders/lookup/?lang=en',{'code':order.code,'email':order.email}).content.decode()
+        output['home']=customer.get('/discover/?lang=vi').content.decode()
     connections.close_all()
     print(json.dumps(output))

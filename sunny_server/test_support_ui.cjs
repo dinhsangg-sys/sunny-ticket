@@ -1,0 +1,19 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),{spawnSync}=require('child_process'),{chromium}=require('playwright');
+const run=spawnSync(path.join(__dirname,'../.venv/Scripts/python.exe'),[path.join(__dirname,'test_online_management_fixtures.py')],{env:{...process.env,SUNNY_SUPPORT_FIXTURE:'1'},encoding:'utf8',maxBuffer:8000000});if(run.status)throw Error(run.stderr);const f=JSON.parse(run.stdout);
+(async()=>{const browser=await chromium.launch({headless:true,channel:'msedge'});try{const context=await browser.newContext();await context.route('https://sunny.test/**',route=>{const u=new URL(route.request().url());
+ if(u.pathname.startsWith('/static/')){const p=path.join(__dirname,u.pathname.slice(1));if(!fs.existsSync(p))return route.fulfill({status:404,body:''});return route.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.png')?'image/png':p.endsWith('.webp')?'image/webp':'text/css'})}
+ if(u.pathname.endsWith('/conversation/'))return route.fulfill({json:f.conversation});
+ if(u.pathname.startsWith('/api/'))return route.fulfill({json:{items:[],unread:0,counts:{online:0,other:0}}});
+ let html=u.pathname==='/contact/'?(route.request().method()==='POST'?f.contact_success:u.searchParams.get('lang')==='vi'?f.contact_vi:f.contact):u.pathname==='/help/complaints/'?f.complaints:u.pathname==='/orders/lookup/'?f.lookup:u.pathname==='/online/support/'?f.support_queue:u.pathname.startsWith('/online/support/')?f.support_process:f.home;
+ return route.fulfill({body:html,contentType:'text/html; charset=utf-8'})});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const width of [320,390,1366]){
+  await page.setViewportSize({width,height:900});
+  for(const url of ['/contact/?lang=en','/contact/?lang=vi','/help/complaints/','/orders/lookup/','/online/support/fixture/','/discover/']){
+   await page.goto('https://sunny.test'+url,{waitUntil:'domcontentloaded'});assert(!(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)),width+' overflow '+url);
+  }
+ }
+ await page.setViewportSize({width:390,height:844});await page.goto('https://sunny.test/contact/');await page.locator('.support-form [name=name]').fill('Alex Guest');await page.locator('.support-form [name=email]').fill('alex@example.test');await page.locator('.support-form [name=phone]').fill('+84932548145');await page.locator('.support-form [name=subject]').fill('Please check my booking');await page.locator('.support-form [name=body]').fill('Please confirm my booking date.');await page.screenshot({path:path.join(__dirname,'../output/support-contact-mobile.png')});await page.getByRole('button',{name:'Send support request'}).click();await page.getByRole('heading',{name:'Request received'}).waitFor();
+ await page.goto('https://sunny.test/online/support/fixture/');const draft=page.locator('textarea[name=body]');await draft.fill('My draft stays here');await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.getByText('A new email reply while you are typing.',{exact:true}).waitFor();assert.equal(await draft.inputValue(),'My draft stays here');await page.screenshot({path:path.join(__dirname,'../output/support-thread-mobile.png'),fullPage:true});
+ await page.setViewportSize({width:1366,height:900});await page.goto('https://sunny.test/discover/');const band=page.locator('.story-band');assert((await band.boundingBox()).height<300);await band.screenshot({path:path.join(__dirname,'../output/compact-booking-guide.png')});await page.locator('body>footer').screenshot({path:path.join(__dirname,'../output/support-footer.png')});assert.deepEqual(errors,[]);console.log('PASS: VI/EN forms, contact confirmation, lookup and help, 320/390/1366 layouts, live thread preserves draft, compact home guide and footer');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

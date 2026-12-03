@@ -1,3 +1,10 @@
+# 1.31.0 — Tra cứu đơn và hỗ trợ khách hàng
+
+- 108 tests của apps.online và apps.audit đạt, gồm 16 tests hỗ trợ mới: form bắt buộc/điện thoại/chống lặp, SMTP acknowledgement/reply, quyền và CSRF, notification, ghép email theo References và người gửi, loại autoreply/unknown thread, chống lặp Message-ID, HTML thành chữ an toàn, SMTP timeout, phản hồi đồng thời, đóng/mở lại, tra cứu đúng email và mã, không lộ dữ liệu/link riêng, JSON hội thoại riêng tư, IMAP UID cursor/PEEK và lỗi fetch không mất thư.
+- Playwright/Edge đạt ở 320/390/1366px: form Việt/Anh, gửi form và xác nhận, tra cứu, hướng dẫn khiếu nại, hội thoại cập nhật không mất bản nháp, không tràn ngang. Đã xem ảnh render form/khung chat/footer/khối hướng dẫn gọn; khối ba bước desktop dưới 300px.
+- Django check, JS syntax và makemigrations --check --dry-run đạt. Có migration 0016_customer_support. Đã sửa kiểm tra email cũ vốn gán cứng tháng Nov thành tháng tiếng Anh theo ngày tạo đơn, để test vẫn đúng khi chuyển tháng.
+- Dữ liệu thử dùng test database/SQLite và media tạm, email backend locmem, IMAP mock. Không gửi email thật, không đọc hộp thư thật, không tạo đơn kinh doanh. SMTP/IMAP thật và timer trên máy chủ cần được cấu hình/kiểm tra sau cài đặt; chưa kiểm tra iPhone vật lý.
+
 # 1.30.1 — Nút Book now nổi
 
 - Django check đạt. Kiểm tra Playwright/Edge ở 390px và desktop: nút cố định khi cuộn, bấm đến phần chọn vé, không tràn ngang; chế độ giảm chuyển động dừng hiệu ứng lắc. Đã xem ảnh render mobile. Không có thay đổi dữ liệu hoặc migration.
