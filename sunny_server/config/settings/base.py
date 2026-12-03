@@ -77,6 +77,8 @@ CACHES = {
 
 ONLINE_ADMIN_EMAIL = os.environ.get('ONLINE_ADMIN_EMAIL','info@sunnygovn.com')
 SUPPORT_EMAIL = os.environ.get('SUPPORT_EMAIL','info@sunnygovn.com')
+BOOKING_SENDER_NAME = os.environ.get('BOOKING_SENDER_NAME','Booking Sunny Go')
+SUPPORT_SENDER_NAME = os.environ.get('SUPPORT_SENDER_NAME','Info Sunnygo')
 SUPPORT_IMAP_HOST = os.environ.get('SUPPORT_IMAP_HOST','')
 SUPPORT_IMAP_PORT = int(os.environ.get('SUPPORT_IMAP_PORT','993'))
 SUPPORT_IMAP_USER = os.environ.get('SUPPORT_IMAP_USER','info@sunnygovn.com')

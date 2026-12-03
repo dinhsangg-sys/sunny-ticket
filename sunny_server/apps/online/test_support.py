@@ -46,7 +46,7 @@ class SupportTests(TestCase):
         for _ in range(2):self.assertEqual(self.client.post(url,{'action':'reply','reply_id':token,'body':'Your tickets are being prepared.'}).status_code,302)
         self.assertEqual(len(mail.outbox),2);ticket.refresh_from_db();self.assertEqual(ticket.status,'waiting')
         self.assertEqual(mail.outbox[-1].extra_headers['In-Reply-To'],ticket.messages.get(direction='system').header_id)
-        self.assertEqual(mail.outbox[-1].from_email,'info@sunnygovn.com')
+        self.assertEqual(mail.outbox[-1].from_email,'Info Sunnygo <info@sunnygovn.com>')
     def test_email_reply_returns_to_same_task_once_and_reopens(self):
         ticket,_=self.create();anchor=reply(ticket,self.admin,'We can help.',uuid.uuid4());ticket.status='closed';ticket.save()
         raw=self.raw(anchor);self.assertEqual(ingest(raw),'added');self.assertEqual(ingest(raw),'duplicate');self.assertEqual(SupportRequest.objects.count(),1)

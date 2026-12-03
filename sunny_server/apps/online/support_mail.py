@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from .models import SupportRequest,SupportMessage,SupportMailbox
+from .mail_identity import support_sender
 
 def mailbox():return getattr(settings,'SUPPORT_EMAIL','info@sunnygovn.com')
 
@@ -23,7 +24,7 @@ def send(message):
     text=(('Mã hỗ trợ: ' if ticket.language=='vi' else 'Support reference: ')+ticket.code+'\n\n'+message.body+'\n\nSunny Go Vietnam\n'+mailbox()+' · +84 932 548 145\n'+('Trả lời trực tiếp email này để tiếp tục trao đổi.' if ticket.language=='vi' else 'Reply to this email to continue this conversation.'))
     try:
         connection=get_connection(host=settings.SUPPORT_SMTP_HOST or settings.EMAIL_HOST,port=settings.SUPPORT_SMTP_PORT,username=settings.SUPPORT_SMTP_USER or settings.EMAIL_HOST_USER,password=settings.SUPPORT_SMTP_PASSWORD or settings.EMAIL_HOST_PASSWORD,use_tls=settings.SUPPORT_SMTP_USE_TLS,use_ssl=settings.SUPPORT_SMTP_USE_SSL,timeout=20)
-        email=EmailMessage('Re: [Sunny '+ticket.code+'] '+ticket.subject,text,mailbox(),[ticket.email],reply_to=[mailbox()],headers=headers,connection=connection)
+        email=EmailMessage('Re: [Sunny '+ticket.code+'] '+ticket.subject,text,support_sender(),[ticket.email],reply_to=[mailbox()],headers=headers,connection=connection)
         if email.send(fail_silently=False)!=1:raise RuntimeError('SMTP did not accept message')
         delivery='sent'
     except Exception:

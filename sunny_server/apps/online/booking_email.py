@@ -3,6 +3,7 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.utils import translation,timezone
+from .mail_identity import booking_sender
 
 
 def booking_context(order):
@@ -28,6 +29,6 @@ def booking_notification(order,address):
     with translation.override('en'),timezone.override('Asia/Ho_Chi_Minh'):
         plain=render_to_string('online/email/booking_notification.txt',context)
         html=render_to_string('online/email/booking_notification.html',context)
-    message=EmailMultiAlternatives(subject,plain,to=[address])
+    message=EmailMultiAlternatives(subject,plain,from_email=booking_sender(),to=[address])
     message.attach_alternative(html,'text/html')
     return message

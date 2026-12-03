@@ -39,13 +39,13 @@ Chỉnh trên máy chủ bằng `sudo nano /etc/sunny-sepay.env`. Không gửi m
 
 ```bash
 SUPPORT_EMAIL='info@sunnygovn.com'
-SUPPORT_SMTP_HOST='mai90119.maychuemail.com'
+SUPPORT_SMTP_HOST='mail90119.maychuemail.com'
 SUPPORT_SMTP_PORT=465
 SUPPORT_SMTP_USE_SSL=1
 SUPPORT_SMTP_USE_TLS=0
 SUPPORT_SMTP_USER='info@sunnygovn.com'
 SUPPORT_SMTP_PASSWORD='DIEN_MAT_KHAU_HOP_THU_INFO_TAI_MAY_CHU'
-SUPPORT_IMAP_HOST='mai90119.maychuemail.com'
+SUPPORT_IMAP_HOST='mail90119.maychuemail.com'
 SUPPORT_IMAP_PORT=993
 SUPPORT_IMAP_USER='info@sunnygovn.com'
 SUPPORT_IMAP_PASSWORD='DIEN_MAT_KHAU_HOP_THU_INFO_TAI_MAY_CHU'

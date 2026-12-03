@@ -1,3 +1,7 @@
+# Bản 1.31.1 — Tên người gửi Booking Sunny Go / Info Sunnygo
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_31_1.md).
+
 # Bản 1.31.0 — Tra cứu đơn và hỗ trợ khách hàng qua email
 
 Xem [hướng dẫn cài đặt, cấu hình info@ và đồng bộ thư](sunny_server/UPGRADE_1_31_0.md). Bản này có migration mới và cần cấu hình IMAP để nhận email khách trả lời.

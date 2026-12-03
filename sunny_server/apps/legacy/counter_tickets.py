@@ -10,6 +10,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMessage
+from apps.online.mail_identity import booking_sender
 from django.core.validators import validate_email
 from django.db import transaction, IntegrityError, OperationalError
 from django.http import JsonResponse, FileResponse, Http404
@@ -229,7 +230,7 @@ def email_tickets(request,batch_id):
     if batch.email_state=='sent' and batch.customer_email==email and batch.email_subject==draft['subject'] and batch.email_body==draft['body']:return JsonResponse({'status':'sent','alreadySent':True})
     if not CounterTicketBatch.objects.filter(pk=batch.pk,email_state='idle').update(email_state='sending',customer_email=email,email_subject=draft['subject'],email_body=draft['body']):return JsonResponse({'error':'Đợt này đã gửi hoặc kết quả gửi đang cần đối soát. Không gửi lại tự động.'},status=409)
     try:
-        message=EmailMessage(draft['subject'],draft['body'],to=[email])
+        message=EmailMessage(draft['subject'],draft['body'],from_email=booking_sender(),to=[email])
         message.attach('ve-'+booking['bookingCode']+'.pdf',blob,'application/pdf')
         if message.send(fail_silently=False)!=1:raise RuntimeError('Not accepted')
         CounterTicketBatch.objects.filter(pk=batch.pk).update(email_state='sent',emailed_at=timezone.now())

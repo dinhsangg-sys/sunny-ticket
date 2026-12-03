@@ -1,3 +1,7 @@
+# 1.31.1 — Tên người gửi email
+
+- 33 tests đạt: tên hiển thị giữ đúng mailbox, giữ tên khai báo rõ ràng, email hỗ trợ/booking và vé tại quầy, quyền/CSRF và luồng phản hồi email. Email hỗ trợ có From “Info Sunnygo <info@sunnygovn.com>”, Reply-To vẫn dùng mailbox info. Không gửi email thật trong kiểm thử. Không có migration hay static mới.
+
 # 1.31.0 — Tra cứu đơn và hỗ trợ khách hàng
 
 - 108 tests của apps.online và apps.audit đạt, gồm 16 tests hỗ trợ mới: form bắt buộc/điện thoại/chống lặp, SMTP acknowledgement/reply, quyền và CSRF, notification, ghép email theo References và người gửi, loại autoreply/unknown thread, chống lặp Message-ID, HTML thành chữ an toàn, SMTP timeout, phản hồi đồng thời, đóng/mở lại, tra cứu đúng email và mã, không lộ dữ liệu/link riêng, JSON hội thoại riêng tư, IMAP UID cursor/PEEK và lỗi fetch không mất thư.

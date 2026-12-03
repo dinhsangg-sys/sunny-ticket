@@ -16,6 +16,7 @@ from .models import CartOrder,OrderTicket
 from .views import can_process,email_ready
 from .cart import state
 from .calendar import order_issues
+from .mail_identity import booking_sender
 
 
 def checked_file(upload):
@@ -106,7 +107,7 @@ def process(request,key):
                 english=order.language=='en'
                 subject=('Your Sunny tickets — ' if english else 'Vé trải nghiệm Sunny — ')+order.code
                 body=(f'Hello {order.customer_name},\n\nYour tickets for order {order.code} are attached. Please check the service, visit date and ticket details.\n\nThank you for choosing Sunny.\nHotline: +84 932 548 145' if english else f'Chào {order.customer_name},\n\nSunny gửi vé cho đơn {order.code} trong tệp đính kèm. Vui lòng kiểm tra dịch vụ, ngày sử dụng và thông tin vé.\n\nCảm ơn bạn đã chọn Sunny.\nHotline: +84 932 548 145')
-                mail=EmailMessage(subject,body,to=[order.email])
+                mail=EmailMessage(subject,body,from_email=booking_sender(),to=[order.email])
                 for item in attachments:mail.attach(*item)
                 if mail.send()!=1:raise RuntimeError('Mail not accepted')
             except Exception:
