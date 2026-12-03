@@ -213,6 +213,8 @@ def order_page(request,key):
                     order.save(update_fields=['payment_method','cash_requested_at','delivery_note'])
                     from .payments import notify_admin
                     transaction.on_commit(lambda:notify_admin(order.pk))
+                    from .cash_confirmation import send_confirmation
+                    transaction.on_commit(lambda:send_confirmation(order.pk))
                     return redirect('online-cart-order',key=order.pk)
                 if not checkout_ready():raise ValueError('Đơn không thể tạo QR. / Payment QR unavailable.')
                 if not order.intent_id:

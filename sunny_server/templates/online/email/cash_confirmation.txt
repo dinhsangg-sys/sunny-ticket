@@ -1,0 +1,28 @@
+SUNNY — TICKET DELIVERY REQUEST RECEIVED
+
+Hello {{ order.customer_name }},
+
+We have received your request for ticket delivery and cash payment in Da Nang.
+Booking reference: {{ order.code }}
+Status: NOT PAID — awaiting contact and delivery arrangements.
+
+YOUR DETAILS
+Name: {{ order.customer_name }}
+Email: {{ order.email }}
+Phone: {{ order.phone }}
+
+YOUR SELECTED EXPERIENCES
+{% for line in lines %}{{ line.title }} — {{ line.option }}
+Visit date: {{ line.visit_date|date:'d M Y' }}
+Quantity: {{ line.qty }} | Unit price: {{ line.unit_price }} VND | Subtotal: {{ line.total }} VND
+{% endfor %}
+Order total: {{ total }} VND
+Payment method: Cash on ticket delivery in Da Nang.
+Delivery information: {{ order.delivery_note|default:'To be arranged with Sunny.' }}
+
+Please keep your booking reference. Our team will contact you to confirm delivery time, location and ticket availability. No payment has been received. This acknowledgement is not an admission ticket and does not confirm a delivery appointment.
+
+Track your booking using the reference and booking email: {{ lookup_url }}
+Contact: info@sunnygovn.com | +84 932 548 145
+
+Sunny Go Vietnam Company Limited

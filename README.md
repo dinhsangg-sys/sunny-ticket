@@ -1,3 +1,7 @@
+# Bản 1.31.3 — Email xác nhận cho khách giao vé thu tiền và sửa tra cứu đơn
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_31_3.md). Có migration mới; đơn cũ có nút gửi xác nhận lần đầu ở màn hình duyệt đơn.
+
 # Bản 1.31.2 — Số yêu cầu hỗ trợ và đơn online chờ xử lý
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_31_2.md).

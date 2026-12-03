@@ -7,6 +7,7 @@ from django.core.cache import cache
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.urls import reverse
+from django.utils import timezone
 from apps.audit.models import AuditLog
 from .models import SupportRequest,SupportMessage,SupportMailbox,CartOrder
 from .support_mail import reply,ingest,sync_mailbox
@@ -76,12 +77,33 @@ class SupportTests(TestCase):
         return CartOrder.objects.create(request_id=uuid.uuid4(),session_hash='private-session',fingerprint='x',customer_name='Private Name',email=self.customer,phone='+84900000000',total=540000,**values)
     def test_lookup_requires_matching_code_and_email_does_not_expose_private_link(self):
         order=self.order();self.client.get('/orders/lookup/');response=self.client.post('/orders/lookup/',{'code':order.code.lower(),'email':self.customer.upper()})
-        self.assertContains(response,order.code);self.assertNotContains(response,'Private Name');self.assertNotContains(response,str(order.pk));self.assertEqual(response['Referrer-Policy'],'no-referrer')
+        self.assertContains(response,order.code);self.assertNotContains(response,'Private Name');self.assertNotContains(response,str(order.pk));self.assertEqual(response['Referrer-Policy'],'same-origin')
         wrong=self.client.post('/orders/lookup/',{'code':order.code,'email':'wrong@example.test'});self.assertIsNone(wrong.context['result']);self.assertTrue(wrong.context['searched'])
         self.assertIn('no-store',response['Cache-Control'])
     def test_lookup_reports_paid_sent_and_cancelled(self):
         order=self.order(status='paid',email_state='sent');response=self.client.post('/orders/lookup/',{'code':order.code,'email':self.customer});self.assertTrue(response.context['result']['sent']);self.assertTrue(response.context['result']['paid'])
         order.status='cancelled';order.email_state='pending';order.save();response=self.client.post('/orders/lookup/',{'code':order.code,'email':self.customer});self.assertEqual(response.context['result']['status'],'cancelled');self.assertFalse(response.context['result']['sent'])
+    def test_https_lookup_preserves_same_origin_csrf_referer(self):
+        order=self.order(payment_method='cash',cash_requested_at=timezone.now())
+        client=Client(enforce_csrf_checks=True)
+        page=client.get('/orders/lookup/',secure=True);self.assertEqual(page['Referrer-Policy'],'same-origin')
+        token=client.cookies['csrftoken'].value
+        data={'code':order.code,'email':self.customer,'csrfmiddlewaretoken':token}
+        response=client.post('/orders/lookup/',data,secure=True,HTTP_REFERER='https://testserver/orders/lookup/')
+        self.assertEqual(response.status_code,200);self.assertEqual(response.context['result']['status'],'cash_pending')
+        rejected=client.post('/orders/lookup/',data,secure=True,HTTP_ORIGIN='https://other.example.test',HTTP_REFERER='https://testserver/orders/lookup/')
+        self.assertEqual(rejected.status_code,403)
+    def test_lookup_customer_wording_cash_processing_and_sent_email(self):
+        order=self.order(payment_method='cash',cash_requested_at=timezone.now())
+        data={'code':order.code,'email':self.customer}
+        self.assertContains(self.client.post('/orders/lookup/?lang=vi',data),'Đang xử lý yêu cầu giao vé và thu tiền mặt')
+        self.assertNotContains(self.client.post('/orders/lookup/?lang=vi',data),'Vé đã được gửi về email')
+        order.status='paid';order.payment_method='bank_transfer';order.email_state='sent';order.save()
+        self.assertContains(self.client.post('/orders/lookup/?lang=vi',data),'Vé đã được gửi về email đặt vé của bạn')
+        self.assertContains(self.client.post('/orders/lookup/?lang=en',data),'Your tickets have been sent to your booking email')
+        order.payment_method='cash';order.email_state='external';order.save()
+        self.assertContains(self.client.post('/orders/lookup/?lang=vi',data),'Đã giao vé và thu tiền mặt')
+        self.assertNotContains(self.client.post('/orders/lookup/?lang=vi',data),'Vé đã được gửi về email')
     def test_public_pages_and_footer_in_both_languages(self):
         for lang in ['vi','en']:
             for path in ['/contact/','/orders/lookup/','/help/complaints/','/discover/']:

@@ -1,3 +1,10 @@
+# 1.31.3 — Email xác nhận giao vé thu tiền và tra cứu
+
+- 121 tests apps.online/apps.audit đạt. Email khách gửi sau xác nhận tiền mặt, chỉ một lần; gửi lỗi giữ đơn chưa thanh toán, không tự retry; không ảnh hưởng thông báo quản trị, gửi vé hoặc doanh thu; có gửi lần đầu cho đơn cũ với quyền xử lý đơn, HTML được escape.
+- Tra cứu HTTPS với CSRF thực được kiểm tra: same-origin referrer + token hợp lệ tra cứu được đơn cash_pending; origin khác bị chặn 403. Nội dung Việt/Anh phân biệt đã gửi email, đang xử lý giao vé thu tiền và đã giao vé thu tiền.
+- Playwright/Edge: mẫu email ở 320/390/640px không tràn ngang, có NOT PAID và không có liên kết quản trị; tra cứu mobile hiển thị đúng nội dung đang xử lý, form gửi same-origin Referer. Đã xem ảnh render email/trang tra cứu. Không kiểm thử Gmail/iPhone vật lý hoặc SMTP thật.
+- Django check và makemigrations --check --dry-run đạt. Có migration 0017_cash_customer_confirmation. Test dùng cơ sở dữ liệu/media tạm và mail locmem, không gửi thư thật hoặc tạo đơn kinh doanh.
+
 # 1.31.2 — Huy hiệu công việc chờ xử lý
 
 - 27 tests đạt cho số đếm, hỗ trợ và thông báo: trạng thái cần phản hồi/chờ khách/đã đóng, đơn trả tiền/chờ giao vé thu tiền, gửi lỗi, đã gửi/hủy, không tính trùng dòng giỏ hàng, quyền truy cập, không cache, hiển thị 0/99+ và số thật cho trợ năng. Kiểm tra thêm vé theo phiên bản booking cũ/đã gửi đúng phiên bản.

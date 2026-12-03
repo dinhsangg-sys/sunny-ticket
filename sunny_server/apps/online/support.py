@@ -110,7 +110,7 @@ def lookup(request):
                     from .views import order_state
                     status=order_state(order)[0]
                 result={'code':order.code,'created_at':order.created_at,'status':status,'confirmed':order.status in ('pending','paid'),'paid':order.status=='paid','sent':status in ('sent','delivered')}
-    response=public_render(request,'online/support/lookup.html',{'form':form,'result':result,'searched':searched,'limited':limited});response['Referrer-Policy']='no-referrer';return response
+    response=public_render(request,'online/support/lookup.html',{'form':form,'result':result,'searched':searched,'limited':limited});response['Referrer-Policy']='same-origin';return response
 
 @require_GET
 def complaints(request):return public_render(request,'online/support/complaints.html',{})

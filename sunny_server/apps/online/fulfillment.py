@@ -48,6 +48,12 @@ def process(request,key):
             action=request.POST.get('action')
             with transaction.atomic():
                 order=CartOrder.objects.select_for_update().get(pk=key)
+                if action=='cash_confirmation':
+                    if order.status!='pending' or order.payment_method!='cash' or not order.cash_requested_at:raise ValueError('Đơn không còn chờ giao vé và thu tiền mặt.')
+                    if order.cash_confirmation_state!='pending':raise ValueError('Xác nhận đã gửi hoặc cần kiểm tra kết quả gửi trước; không gửi lặp.')
+                    from .cash_confirmation import send_confirmation
+                    transaction.on_commit(lambda:send_confirmation(order.pk))
+                    return redirect('online-cart-process',key=key)
                 if action=='cancel_order':
                     if request.POST.get('confirmed')!='on':raise ValueError('Xác nhận khách muốn hủy và đơn chưa thu tiền.')
                     from .cancellation import cancel_unpaid

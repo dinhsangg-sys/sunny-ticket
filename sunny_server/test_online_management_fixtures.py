@@ -70,5 +70,15 @@ with tempfile.TemporaryDirectory() as folder:
         CartOrder.objects.create(request_id=uuid.uuid4(),session_hash='test',fingerprint='test',customer_name='Guest',email='guest@example.test',phone='+84932548145',total=100,status='paid')
         output['management']=user.get('/management/').content.decode()
         output['admin_home']=user.get('/admin/').content.decode()
+    if os.environ.get('SUNNY_CASH_CONFIRMATION_FIXTURE')=='1':
+        from apps.online.models import CartOrder,OnlineOrder
+        from apps.online.cash_confirmation import send_confirmation
+        from django.core import mail
+        import uuid
+        cash=CartOrder.objects.create(request_id=uuid.uuid4(),session_hash='test',fingerprint='test',customer_name='Alex Guest',email='alex@example.test',phone='+84932548145',total=540000,payment_method='cash',cash_requested_at=timezone.now(),delivery_note='Hotel in Da Nang — please call before arrival.')
+        OnlineOrder.objects.create(request_id=uuid.uuid4(),cart=cash,service=service,session_hash='test',fingerprint='test',customer_name=cash.customer_name,email=cash.email,phone=cash.phone,visit_date=timezone.localdate(),qty=1,unit_price=540000,total=540000,snapshot={'title':'Ký Ức Hội An','title_en':'Hoi An Memories Show','option':'Eco · Người lớn','option_en':'Eco · Adult'})
+        send_confirmation(cash.pk)
+        output['cash_confirmation']=mail.outbox[-1].alternatives[0][0]
+        output['cash_lookup']=user.post('/orders/lookup/?lang=vi',{'code':cash.code,'email':cash.email}).content.decode()
     connections.close_all()
     print(json.dumps(output))
