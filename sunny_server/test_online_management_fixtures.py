@@ -63,5 +63,12 @@ with tempfile.TemporaryDirectory() as folder:
         order=CartOrder.objects.create(request_id=uuid.uuid4(),session_hash='test',fingerprint='test',customer_name='Alex',email='alex@example.test',phone='+84932548145',total=540000,status='paid',email_state='sent')
         output['lookup']=customer.post('/orders/lookup/?lang=en',{'code':order.code,'email':order.email}).content.decode()
         output['home']=customer.get('/discover/?lang=vi').content.decode()
+    if os.environ.get('SUNNY_WORK_COUNTS_FIXTURE')=='1':
+        from apps.online.models import SupportRequest,CartOrder
+        import uuid
+        SupportRequest.objects.create(submission_id=uuid.uuid4(),name='Guest',email='guest@example.test',phone='+84932548145',subject='Help')
+        CartOrder.objects.create(request_id=uuid.uuid4(),session_hash='test',fingerprint='test',customer_name='Guest',email='guest@example.test',phone='+84932548145',total=100,status='paid')
+        output['management']=user.get('/management/').content.decode()
+        output['admin_home']=user.get('/admin/').content.decode()
     connections.close_all()
     print(json.dumps(output))

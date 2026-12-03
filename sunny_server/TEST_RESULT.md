@@ -1,3 +1,9 @@
+# 1.31.2 — Huy hiệu công việc chờ xử lý
+
+- 27 tests đạt cho số đếm, hỗ trợ và thông báo: trạng thái cần phản hồi/chờ khách/đã đóng, đơn trả tiền/chờ giao vé thu tiền, gửi lỗi, đã gửi/hủy, không tính trùng dòng giỏ hàng, quyền truy cập, không cache, hiển thị 0/99+ và số thật cho trợ năng. Kiểm tra thêm vé theo phiên bản booking cũ/đã gửi đúng phiên bản.
+- Playwright/Edge đạt cho menu quản lý và Django: cả hai số đếm, tự cập nhật khi focus/quay lại tab, ẩn khi 0 và hiển thị 99+ khi lớn. Không gửi email hoặc tạo đơn kinh doanh thật.
+- Django check, JS syntax và makemigrations --check --dry-run đạt. Không có migration mới.
+
 # 1.31.1 — Tên người gửi email
 
 - 33 tests đạt: tên hiển thị giữ đúng mailbox, giữ tên khai báo rõ ràng, email hỗ trợ/booking và vé tại quầy, quyền/CSRF và luồng phản hồi email. Email hỗ trợ có From “Info Sunnygo <info@sunnygovn.com>”, Reply-To vẫn dùng mailbox info. Không gửi email thật trong kiểm thử. Không có migration hay static mới.

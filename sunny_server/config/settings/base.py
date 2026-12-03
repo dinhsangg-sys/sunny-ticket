@@ -97,3 +97,4 @@ SUNNY_CHAT_ENABLED = os.environ.get('SUNNY_CHAT_ENABLED','1') == '1'
 TEMPLATES[0]['OPTIONS']['context_processors'].append('apps.online.chat.context')
 
 TEMPLATES[0]['OPTIONS']['context_processors'].append('apps.audit.views.context')
+TEMPLATES[0]['OPTIONS']['context_processors'].append('apps.online.work_counts.context')

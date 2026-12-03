@@ -1,3 +1,7 @@
+# Bản 1.31.2 — Số yêu cầu hỗ trợ và đơn online chờ xử lý
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_31_2.md).
+
 # Bản 1.31.1 — Tên người gửi Booking Sunny Go / Info Sunnygo
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_31_1.md).
