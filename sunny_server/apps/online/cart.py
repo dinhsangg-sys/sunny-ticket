@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core import signing
 from django.core.cache import cache
 from django.db import transaction,IntegrityError,OperationalError
-from django.http import JsonResponse,Http404
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404,redirect
 from django.utils import timezone
 from django.views.decorators.cache import never_cache

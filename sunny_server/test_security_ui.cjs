@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path'),{chromium}=require('playwright');
+const source=fs.readFileSync(path.join(__dirname,'static/js/legacy.js'),'utf8');
+const escape=source.match(/esc=s=>(.*?), num=/)[1],arg=source.match(/const jsArg=([^;]+);/)[1],bookingLink=source.split('\n').find(line=>line.startsWith('function bookingLink('));
+const context={};vm.createContext(context);vm.runInContext('const esc=s=>'+escape+';const jsArg='+arg+';'+bookingLink,context);
+vm.runInContext(source.split('\n').find(line=>line.startsWith('function csvCell(')),context);
+assert.equal(context.csvCell('  =1+1'),"'  =1+1");assert.equal(context.csvCell('+84932548145'),"'+84932548145");assert.equal(context.csvCell(-5),'-5');
+const staffSource=fs.readFileSync(path.join(__dirname,'static/js/souvenirs_staff.js'),'utf8');
+vm.runInContext('var csvSafe='+staffSource.match(/const safe=(value=>\{.*?\}),rows=/)[1],context);assert.equal(context.csvSafe('  =1+1'),"'  =1+1");
+const attack="x');window.__injected=true;//<img src=x onerror=window.__injected=true>";
+const html=context.bookingLink({id:attack,bookingCode:attack});
+(async()=>{const browser=await chromium.launch({headless:true,channel:'msedge'});try{const page=await browser.newPage();await page.setContent('<script>window.paymentForm=value=>window.received=value;</script>'+html);await page.locator('button').click();assert.equal(await page.evaluate(()=>window.received),attack);assert.equal(await page.evaluate(()=>window.__injected),undefined);assert.equal(await page.locator('img').count(),0);
+await page.addScriptTag({path:path.join(__dirname,'static/vendor/sheetjs/xlsx-0.20.3.full.min.js')});const result=await page.evaluate(()=>{const workbook=XLSX.utils.book_new();XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['Khách hàng','Giá'],['Hội An',540000]]),'Sunny');const bytes=XLSX.write(workbook,{bookType:'xlsx',type:'array'});const read=XLSX.read(bytes,{type:'array'});return {version:XLSX.version,rows:XLSX.utils.sheet_to_json(read.Sheets.Sunny,{header:1})}});assert.equal(result.version,'0.20.3');assert.deepEqual(result.rows,[['Khách hàng','Giá'],['Hội An',540000]]);console.log('PASS: hostile legacy identifiers remain inert/clickable; local SheetJS XLSX read/write preserves Unicode and prices');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

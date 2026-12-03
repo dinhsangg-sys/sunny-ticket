@@ -9,7 +9,7 @@ MEDIA=re.compile(r'/online/inline-media/[0-9a-f]{32}/(mp4|mp3|m4a|wav)/')
 def clean_points(raw):
     if not isinstance(raw,str) or len(raw)>600000:return []
     try:items=json.loads(raw)
-    except (ValueError,TypeError):return []
+    except (ValueError,TypeError,RecursionError):return []
     if not isinstance(items,list):return []
     points=[];numbers=set();identifiers=set()
     for item in items[:100]:

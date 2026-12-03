@@ -3,7 +3,7 @@ import gzip,json,math,zlib
 from datetime import timedelta
 from email.utils import parsedate_to_datetime
 from urllib.request import Request,urlopen
-from urllib.error import HTTPError,URLError
+from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.core.cache import caches

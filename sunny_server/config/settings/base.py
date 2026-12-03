@@ -1,7 +1,8 @@
 import os
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parents[2]
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'development-only-change-before-production')
+from config.secret import load_secret
+SECRET_KEY = load_secret(BASE_DIR)
 DEBUG = False
 ALLOWED_HOSTS = [x.strip() for x in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1,172.16.150.157,sn.hoianmemorieslands.com,sunnygovn.com,www.sunnygovn.com').split(',') if x.strip()]
 # Explicit deployment origin; also applies to development mode behind an HTTPS proxy.
@@ -9,6 +10,9 @@ CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.environ.get('DJANGO_CSRF_TRUSTED_O
 CSRF_FAILURE_VIEW = 'apps.legacy.errors.csrf_failure'
 INSTALLED_APPS = ['django.contrib.admin','django.contrib.auth','django.contrib.contenttypes','django.contrib.sessions','django.contrib.messages','django.contrib.staticfiles','apps.accounts','apps.agencies','apps.audit','apps.legacy']
 MIDDLEWARE = ['django.middleware.security.SecurityMiddleware','django.contrib.sessions.middleware.SessionMiddleware','django.middleware.common.CommonMiddleware','django.middleware.csrf.CsrfViewMiddleware','django.contrib.auth.middleware.AuthenticationMiddleware','django.contrib.messages.middleware.MessageMiddleware','django.middleware.clickjacking.XFrameOptionsMiddleware']
+MIDDLEWARE.append('apps.accounts.security.PrivateResponseMiddleware')
+MIDDLEWARE.insert(4,'apps.accounts.security.LoginRateLimitMiddleware')
+MIDDLEWARE.insert(1,'whitenoise.middleware.WhiteNoiseMiddleware')
 ROOT_URLCONF = 'config.urls'
 TEMPLATES = [{'BACKEND':'django.template.backends.django.DjangoTemplates','DIRS':[BASE_DIR/'templates'],'APP_DIRS':True,'OPTIONS':{'context_processors':['django.template.context_processors.request','django.contrib.auth.context_processors.auth','django.contrib.messages.context_processors.messages']}}]
 WSGI_APPLICATION = 'config.wsgi.application'
@@ -29,6 +33,10 @@ LOGOUT_REDIRECT_URL = '/login/'
 DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+LOGIN_ACCOUNT_LIMIT = int(os.environ.get('LOGIN_ACCOUNT_LIMIT','10'))
+LOGIN_IP_LIMIT = int(os.environ.get('LOGIN_IP_LIMIT','200'))
 COUNTER_PRIVATE_ROOT = Path(os.environ.get('COUNTER_PRIVATE_ROOT', BASE_DIR / 'private_counter'))
 COUNTER_TICKET_FONT = os.environ.get('COUNTER_TICKET_FONT','')
 COUNTER_EMAIL_ENABLED = os.environ.get('COUNTER_EMAIL_ENABLED','0') == '1'

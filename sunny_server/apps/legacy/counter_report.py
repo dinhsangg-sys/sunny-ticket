@@ -4,7 +4,7 @@ from io import BytesIO
 import pymupdf as fitz
 from PIL import Image
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, FileResponse, Http404, HttpResponseForbidden
+from django.http import JsonResponse, FileResponse, Http404
 from django.shortcuts import render, get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET

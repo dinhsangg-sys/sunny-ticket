@@ -91,7 +91,6 @@ def notify_admin(key):
 
 def collect_cash(order,user,amount,note):
     """Called inside an atomic order lock, only after staff confirms physical delivery."""
-    from .models import CartOrder
     from apps.audit.models import AuditLog
     if not user.is_active or not (user.is_superuser or user.has_perm('online.collect_cash_orders')):raise ValueError('Chưa có quyền xác nhận thu tiền mặt đơn online.')
     if order.status!='pending' or order.payment_method!='cash' or not order.cash_requested_at or order.intent_id:raise ValueError('Đơn không còn chờ giao vé và thu tiền mặt.')

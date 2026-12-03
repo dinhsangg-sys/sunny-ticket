@@ -1,11 +1,10 @@
 """Public contact/order lookup and permission-protected support conversations."""
-import hashlib,re,uuid
+import re,uuid
 from datetime import timedelta
 from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.db import transaction,IntegrityError
 from django.http import HttpResponseForbidden,JsonResponse
 from django.shortcuts import get_object_or_404,render,redirect
@@ -59,11 +58,10 @@ def activity(ticket,action,body,user=None):
 
 def throttled(request,kind,limit):
     # REMOTE_ADDR comes from the trusted proxy connection, never a client-supplied forwarding header.
-    if not request.session.session_key:request.session.create()
-    key='support:'+kind+':'+hashlib.sha256((request.META.get('REMOTE_ADDR','')+'|'+request.session.session_key).encode()).hexdigest()
-    if cache.add(key,1,3600):return False
-    try:return cache.incr(key)>limit
-    except ValueError:cache.set(key,1,3600);return False
+    from apps.accounts.security import reserve
+    # A shared proxy can represent many customers; keep an IP ceiling as well as
+    # the per-email request limit, without allowing a new cookie to reset it.
+    return reserve('support-'+kind,request.META.get('REMOTE_ADDR','unknown'),limit*10,3600)
 
 @never_cache
 @require_http_methods(['GET','POST'])

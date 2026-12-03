@@ -18,7 +18,7 @@ class Cleaner(HTMLParser):
     def __init__(self):super().__init__(convert_charrefs=True);self.out=[]
     def handle_starttag(self,tag,attrs):
         if tag not in self.allowed:return
-        attrs=dict(attrs);safe=[]
+        attrs={key:(value or '') for key,value in attrs};safe=[]
         if tag=='a':
             url=attrs.get('href','').strip()
             if url.startswith(('https://','http://','mailto:','tel:')) or (url.startswith('/') and not url.startswith('//')):safe.append(('href',url))
@@ -70,35 +70,3 @@ def image(request,key):
     try:response=FileResponse(default_storage.open('online/inline/'+key+'.jpg','rb'),content_type='image/jpeg')
     except FileNotFoundError:raise Http404()
     response['X-Content-Type-Options']='nosniff';return response
-
-
-class PopupFigures(HTMLParser):
-    """Collect only sanitized popup figures and their local image identity."""
-    def __init__(self):
-        super().__init__(convert_charrefs=False)
-        self.figures={};self.parts=[];self.depth=0;self.src=''
-    def handle_starttag(self,tag,attrs):
-        attrs=dict(attrs)
-        if tag=='figure' and (self.depth or attrs.get('data-sunny-image-detail')=='1'):
-            if not self.depth:self.parts=[];self.src=''
-            self.depth+=1
-        if self.depth:
-            self.parts.append(self.get_starttag_text())
-            if tag=='img' and not self.src:self.src=attrs.get('src','')
-    def handle_endtag(self,tag):
-        if not self.depth:return
-        self.parts.append('</'+tag+'>')
-        if tag=='figure':
-            self.depth-=1
-            if not self.depth and self.src:self.figures[self.src]=''.join(self.parts)
-    def handle_data(self,data):
-        if self.depth:self.parts.append(data)
-    def handle_entityref(self,name):
-        if self.depth:self.parts.append('&'+name+';')
-    def handle_charref(self,name):
-        if self.depth:self.parts.append('&#'+name+';')
-
-def popup_figures(value):
-    if not str(value or '').startswith(MARKER):return {}
-    parser=PopupFigures();parser.feed(sanitize(str(value)[len(MARKER):]));parser.close()
-    return parser.figures

@@ -23,7 +23,13 @@ server {
     server_name sunnygovn.com;
     ssl_certificate /etc/letsencrypt/live/sunnygovn.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/sunnygovn.com/privkey.pem;
-    client_max_body_size 128m;
+    client_max_body_size 60m;
+    client_header_timeout 15s;
+    client_body_timeout 30s;
+    # Public assets are served by WhiteNoise; never expose project/private files.
+    location ~ (^|/)\.(?!well-known/) { return 404; }
+    location ~* \.(sqlite3|env|bak|log|zip)$ { return 404; }
+    location ~ ^/(private_counter|private_online_tickets|media)/ { return 404; }
     # Reuse the existing sn static-file serving or upstream static route.
     # Never alias media/private_counter: source tickets and order files are private.
     location / {

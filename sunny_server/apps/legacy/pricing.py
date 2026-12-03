@@ -73,6 +73,23 @@ def validate(data):
     for key in COLLECTIONS:
         rows=data.get(key,[])
         if not isinstance(rows,list) or any(not isinstance(r,dict) for r in rows): raise ValueError('Danh sách không hợp lệ: '+key)
+        for row in rows:
+            for field in ('id','ticketId','supplierId','partnerTypeId','priceListId','costPriceId'):
+                value=row.get(field)
+                if value in (None,''):continue
+                if not isinstance(value,str) or len(value)>200 or value in ('__proto__','constructor','prototype') or re.search(r'''[<>&"'`\\\x00-\x1f\x7f\u2028\u2029]''',value):
+                    raise ValueError('Mã chứa ký tự không an toàn: '+key+'.'+field)
+            for field in ('date',):
+                if row.get(field):
+                    try:calendar_date.fromisoformat(row[field])
+                    except (ValueError,TypeError):raise ValueError('Ngày không hợp lệ: '+key+'.'+field)
+            for field in ('payments','supplierPayments'):
+                payments=row.get(field,[])
+                if not isinstance(payments,list) or any(not isinstance(payment,dict) for payment in payments):raise ValueError('Danh sách khoản thu/chi không hợp lệ.')
+                for payment in payments:
+                    if payment.get('date'):
+                        try:calendar_date.fromisoformat(payment['date'])
+                        except (ValueError,TypeError):raise ValueError('Ngày khoản thu/chi không hợp lệ.')
     for key in ('ticketTypes','agents','suppliers','priceLists','partnerTypes'):
         rows=data.get(key,[])
         ids=[r.get('id') for r in rows]

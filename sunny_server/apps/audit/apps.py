@@ -3,4 +3,4 @@ class AuditConfig(AppConfig):
     default_auto_field='django.db.models.BigAutoField'
     name='apps.audit'
     def ready(self):
-        from . import signals
+        from . import signals  # noqa: F401 -- register audit signal handlers

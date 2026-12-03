@@ -1,2 +1,2 @@
 from .base import *
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG','0') == '1'

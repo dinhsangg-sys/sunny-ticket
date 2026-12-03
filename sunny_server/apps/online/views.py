@@ -10,12 +10,11 @@ from django.http import Http404,HttpResponseForbidden,JsonResponse,FileResponse
 from django.shortcuts import render,redirect,get_object_or_404
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET,require_http_methods,require_POST
+from django.views.decorators.http import require_GET,require_http_methods
 from apps.legacy.models import Workspace,SePayIntent,CounterTicketBatch,BookingCancellation
 from apps.legacy.counter import default_cost,permitted
 from apps.legacy.counter_tickets import email_ready
 from apps.legacy.sepay import ready,customer_data
-from apps.audit.models import AuditLog
 from .models import Service,Article,OnlinePrice,OnlineOrder
 from .forms import CheckoutForm
 from .calendar import blocked

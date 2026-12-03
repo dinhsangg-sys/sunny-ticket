@@ -1,5 +1,5 @@
 """SMTP replies and bounded IMAP ingestion; no subject-only thread matching."""
-import hashlib,imaplib,re,ssl,uuid
+import hashlib,imaplib,re,ssl
 from datetime import timedelta
 from email import policy
 from email.parser import BytesParser

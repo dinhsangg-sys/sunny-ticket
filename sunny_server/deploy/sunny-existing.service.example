@@ -1,0 +1,21 @@
+# Verify User and filesystem permissions before installing this example.
+[Unit]
+Description=Sunny Go web application
+After=network.target
+
+[Service]
+Type=simple
+User=mapp
+WorkingDirectory=/home/sunny-ticket/sunny_server
+EnvironmentFile=/etc/sunny-sepay.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.live
+ExecStart=/home/sunny-ticket/sunny_server/.venv/bin/gunicorn config.wsgi:application --config deploy/gunicorn.conf.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

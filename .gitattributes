@@ -1,1 +1,2 @@
-*.pdf binary
+# Preserve the exact upstream bytes recorded in SOURCE.json.
+sunny_server/static/vendor/sheetjs/xlsx-0.20.3.full.min.js -text

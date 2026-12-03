@@ -9,7 +9,7 @@ from django.views.decorators.http import require_http_methods
 from apps.agencies.models import Agency
 from apps.audit.models import AuditLog
 from .models import Workspace, Attachment
-from .access import full_access, allowed
+from .access import full_access
 from .pricing import validate, prepare_manual_cost, calculate_booking
 from .ticket_lifecycle import enforce_ticket_lifecycle
 from .partners import enforce_partner_types

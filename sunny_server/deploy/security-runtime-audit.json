@@ -1,0 +1,82 @@
+{
+  "checked_on": "2026-12-03",
+  "tool": "pip-audit 2.10.1",
+  "scope": "Pinned application runtime versions; Gunicorn audited as Linux-target package; not an OS/native binary audit",
+  "dependencies": [
+    {
+      "name": "django",
+      "version": "5.2.20",
+      "known_advisories": 0
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "known_advisories": 0
+    },
+    {
+      "name": "pymupdf",
+      "version": "1.28.2",
+      "known_advisories": 0
+    },
+    {
+      "name": "zxing-cpp",
+      "version": "3.1.1",
+      "known_advisories": 0
+    },
+    {
+      "name": "reportlab",
+      "version": "4.5.1",
+      "known_advisories": 0
+    },
+    {
+      "name": "pytesseract",
+      "version": "0.3.13",
+      "known_advisories": 0
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.6",
+      "known_advisories": 0
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.6",
+      "known_advisories": 0
+    },
+    {
+      "name": "whitenoise",
+      "version": "6.12.0",
+      "known_advisories": 0
+    },
+    {
+      "name": "asgiref",
+      "version": "3.12.1",
+      "known_advisories": 0
+    },
+    {
+      "name": "sqlparse",
+      "version": "0.6.0",
+      "known_advisories": 0
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "known_advisories": 0
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "known_advisories": 0
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.5",
+      "known_advisories": 0
+    },
+    {
+      "name": "gunicorn",
+      "version": "27.0.1",
+      "known_advisories": 0
+    }
+  ]
+}

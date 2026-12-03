@@ -1,3 +1,7 @@
+# Bản 1.32.0 — Rà soát và vá bảo mật
+
+Xem [báo cáo kiểm tra](sunny_server/SECURITY_REVIEW_2026_12_03.md) và [hướng dẫn triển khai an toàn](sunny_server/UPGRADE_1_32_0.md). Bản này nâng thư viện, có migration mới và cấu hình chạy thật cho database hiện tại.
+
 # Bản 1.31.3 — Email xác nhận cho khách giao vé thu tiền và sửa tra cứu đơn
 
 Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_31_3.md). Có migration mới; đơn cũ có nút gửi xác nhận lần đầu ở màn hình duyệt đơn.

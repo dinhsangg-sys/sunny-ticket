@@ -1,3 +1,11 @@
+# 1.32.0 — Rà soát toàn ứng dụng và vá bảo mật
+
+- 326 tests backend trên cả sáu app đạt sau bản vá: phân quyền user/group và bulk delete, brute force dùng bộ đếm DB, privacy/cache, khóa ký, dữ liệu HTML/JS, hỗ trợ, booking, tiền mặt, SePay, vé, souvenirs và báo cáo. Dữ liệu thử dùng database/media tạm; các lỗi SMTP trong test là trường hợp giả lập có chủ ý.
+- Ruff E9/F63/F7/F82, Django check, makemigrations --check --dry-run và pip check đạt. Có migration accounts.0003_request_throttle.
+- Dependency audit sau nâng cấp không phát hiện advisory đã biết trong tập runtime đã kiểm tra; bản ghi tại deploy/security-runtime-audit.json. Django 5.2.20, Pillow 13.0.0, SheetJS 0.20.3; Gunicorn 27.0.1 được kiểm tra advisory riêng nhưng chưa chạy thực trên Linux.
+- Playwright/Edge: ID chứa dấu nháy/HTML giữ nguyên là dữ liệu, không thực thi script; CSV chống công thức (kể cả khoảng trắng đầu); SheetJS local đọc/ghi XLSX đúng Unicode/giá. Hồi quy luồng quầy, giỏ hàng 320/390px, huy hiệu công việc, form hỗ trợ/hội thoại và email tiền mặt đạt; nguồn giá nhập tay/đối tác đạt. collectstatic và CSS khi DEBUG=False trả 200.
+- check --deploy live chỉ còn hai cảnh báo HSTS includeSubDomains/preload giữ có chủ ý, chưa xác minh mọi subdomain để bật. Chưa pentest máy chủ thật, kiểm tra firewall/OpenResty/Linux/Tesseract, SMTP/IMAP thật hoặc giao dịch thật. Phải triển khai theo UPGRADE_1_32_0.md; không có bảo đảm loại trừ mọi lỗi/zero-day.
+
 # 1.31.3 — Email xác nhận giao vé thu tiền và tra cứu
 
 - 121 tests apps.online/apps.audit đạt. Email khách gửi sau xác nhận tiền mặt, chỉ một lần; gửi lỗi giữ đơn chưa thanh toán, không tự retry; không ảnh hưởng thông báo quản trị, gửi vé hoặc doanh thu; có gửi lần đầu cho đơn cũ với quyền xử lý đơn, HTML được escape.

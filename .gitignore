@@ -7,6 +7,7 @@ sunny_server/staticfiles/
 sunny_server/private_counter/
 *.zip
 *.env
+**/.local-secret-key
 !*.env.example
 
 sunny_server/weather_cache/

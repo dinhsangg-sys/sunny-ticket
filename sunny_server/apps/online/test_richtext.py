@@ -8,6 +8,10 @@ from .richtext import render_body,MARKER
 from .admin import ServiceForm
 
 class RichTextTests(TestCase):
+    def test_missing_attribute_values_do_not_crash_sanitizer(self):
+        from .richtext import sanitize
+        result=sanitize('<a href>Link</a><figure data-sunny-map="1" data-map-points><img src></figure>')
+        self.assertNotIn('href=',result);self.assertNotIn('<img',result)
     def test_old_text_and_rich_html_are_safe(self):
         self.assertIn('&lt;script&gt;',render_body('Old <script>alert(1)</script>'))
         result=render_body(MARKER+'<h2>Title</h2><p onclick="bad()">Text</p><script>bad()</script><a href="javascript:bad()">link</a><img src="https://tracker.test/a">')
@@ -45,7 +49,6 @@ class RichTextTests(TestCase):
     def test_languages_preserve_authored_popup_positions(self):
         from .language import localized
         from .models import Service
-        from .richtext import popup_figures
         card=MARKER+'<figure data-sunny-image-detail="1" data-title="Sinh Mệnh" data-description="Tiếng Việt" data-title-en="Life" data-description-en="English description"><img src="/online/inline-images/'+'b'*32+'/" alt="Sinh Mệnh"></figure>'
         service=Service(body=card,body_en='Existing English article')
         self.assertEqual(localized(service,'en').body,'Existing English article')
@@ -57,6 +60,6 @@ class RichTextTests(TestCase):
         self.assertEqual(result,explicit)
         self.assertLess(result.index('Life introduction'),result.index('<figure'))
         self.assertLess(result.index('</figure>'),result.index('Wedding introduction'))
-        self.assertEqual(len(popup_figures(result)),1)
+        self.assertEqual(result.count('data-sunny-image-detail="1"'),1)
         service.body_en=''
         self.assertEqual(localized(service,'en').body,card)
