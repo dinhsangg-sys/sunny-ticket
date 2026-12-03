@@ -1,0 +1,8 @@
+/* Keep the shortcut near the upper right, separate from the help buttons. */
+.sunny-book-now{position:fixed;top:116px;right:max(20px,env(safe-area-inset-right));z-index:180;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 13px;box-sizing:border-box;border:1px solid #dfac20;border-radius:24px;background:#f4c338;color:#193f38;text-decoration:none;font:700 13px/1.2 Arial,sans-serif;box-shadow:0 3px 12px #193f3824}
+.sunny-book-now svg{width:23px;height:23px;flex:none;animation:sunny-ticket-shake 3.6s ease-in-out infinite;transform-origin:center}
+.sunny-book-now:hover{background:#ffd359;text-decoration:none}.sunny-book-now:focus-visible{outline:3px solid #193f38;outline-offset:4px}
+#service-booking{scroll-margin-top:20px}#service-booking:focus-visible{outline:3px solid #c18b22;outline-offset:4px}
+@keyframes sunny-ticket-shake{0%,24%,100%{transform:rotate(0)}4%,12%,20%{transform:rotate(-12deg)}8%,16%{transform:rotate(12deg)}}
+@media(max-width:760px){.sunny-book-now{top:178px;right:max(18px,env(safe-area-inset-right));font-size:12px;padding:0 11px;gap:5px}}
+@media(prefers-reduced-motion:reduce){.sunny-book-now svg{animation:none}}

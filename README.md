@@ -1,3 +1,7 @@
+# Bản 1.30.1 — Nút Book now nổi trên trang dịch vụ
+
+Xem [hướng dẫn cập nhật](sunny_server/UPGRADE_1_30_1.md).
+
 # Bản 1.30.0 — Bản đồ tương tác riêng trong bài dịch vụ
 
 Xem [hướng dẫn cài đặt và đặt điểm trên bản đồ](sunny_server/UPGRADE_1_30_0.md).

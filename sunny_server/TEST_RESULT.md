@@ -1,3 +1,7 @@
+# 1.30.1 — Nút Book now nổi
+
+- Django check đạt. Kiểm tra Playwright/Edge ở 390px và desktop: nút cố định khi cuộn, bấm đến phần chọn vé, không tràn ngang; chế độ giảm chuyển động dừng hiệu ứng lắc. Đã xem ảnh render mobile. Không có thay đổi dữ liệu hoặc migration.
+
 # 1.30.0 — Bản đồ tương tác
 
 - 12 tests backend đạt: tọa độ, số/ID điểm, giới hạn 100 điểm, metadata/URL nội bộ, lọc HTML và roundtrip; bài/dịch vụ độc lập; hồi quy richtext và media upload/ranges.
