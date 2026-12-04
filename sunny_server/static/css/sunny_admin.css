@@ -27,3 +27,6 @@ html:not([data-theme="dark"]) body #changelist .actions{background:#fff5d4;borde
 html:not([data-theme="dark"]) body #result_list thead th{background:#edf2e7;color:#193f36;font-weight:700}
 html:not([data-theme="dark"]) body #result_list tbody tr:hover{background:#fff6d8}
 html:not([data-theme="dark"]) body #changelist-filter{border:1px solid #dbe3d4;border-radius:12px;overflow:hidden}
+
+/* Date/time popups must stay above sticky save controls. */
+body .calendarbox,body .clockbox{z-index:1000}
