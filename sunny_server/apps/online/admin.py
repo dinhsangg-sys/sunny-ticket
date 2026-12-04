@@ -46,7 +46,14 @@ class ServiceForm(ImageCheckForm):
 
 class ArticleForm(ImageCheckForm):
     class Meta:model=Article;fields='__all__'
+class WeekdayWidget(forms.CheckboxSelectMultiple):
+    template_name='online/widgets/weekdays.html'
+    class Media:
+        js=('js/admin_weekdays.js',)
+        css={'all':('css/admin_weekdays.css',)}
+
 class ServiceOptionForm(forms.ModelForm):
+    operating_days=forms.TypedMultipleChoiceField(label='Ngày hoạt động trong tuần',choices=[(0,'Thứ 2'),(1,'Thứ 3'),(2,'Thứ 4'),(3,'Thứ 5'),(4,'Thứ 6'),(5,'Thứ 7'),(6,'Chủ nhật')],coerce=int,required=False,widget=WeekdayWidget,help_text='Đánh dấu ngày có phục vụ. Bỏ chọn ngày nghỉ cố định; không chọn ngày nào nghĩa là ngừng cả tuần. Lịch nghỉ chung của dịch vụ vẫn được ưu tiên.')
     class Meta:model=ServiceOption;fields='__all__'
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
@@ -62,7 +69,7 @@ from django.utils.html import format_html
 class GroupOptionForm(ServiceOptionForm):
     class Meta:
         model=ServiceOption
-        fields=['ticket_id','audience','published_price','online_price','strike_published_price','available_from','available_until','active','sort_order']
+        fields=['ticket_id','audience','published_price','online_price','strike_published_price','available_from','available_until','operating_days','active','sort_order']
     def __init__(self,*args,group=None,**kwargs):
         self.parent_group=group
         super().__init__(*args,**kwargs)
@@ -104,7 +111,7 @@ class GroupOptionInline(admin.StackedInline):
     formset=GroupOptionFormSet
     extra=0
     can_delete=False
-    fields=[('ticket_id','audience'),('published_price','online_price'),'strike_published_price',('available_from','available_until'),'calendar_link',('active','sort_order')]
+    fields=[('ticket_id','audience'),('published_price','online_price'),'strike_published_price',('available_from','available_until'),'operating_days','calendar_link',('active','sort_order')]
     readonly_fields=['calendar_link']
     def calendar_link(self,obj):
         if not obj.pk:return 'Lưu vé trước để khai báo khoảng nghỉ riêng.'
@@ -238,7 +245,7 @@ class ServiceOptionAdmin(WebsiteAdmin):
     save_on_top=True
     def get_model_perms(self,request):return {}
     form=ServiceOptionForm
-    fields=['service','group','ticket_id','audience','available_from','available_until','group_link']
+    fields=['service','group','ticket_id','audience','available_from','available_until','operating_days','group_link']
     readonly_fields=['service','group','ticket_id','audience','group_link']
     inlines=[OptionClosureInline]
     def group_link(self,obj):

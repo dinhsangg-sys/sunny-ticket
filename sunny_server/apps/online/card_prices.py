@@ -29,7 +29,7 @@ def attach_card_prices(services):
                     try:day=date.fromisoformat(cost.get(field,''))+(timedelta(days=1) if field=='to' else timedelta())
                     except (ValueError,TypeError):continue
                     if today<=day<=last:days.add(day)
-            for day in sorted(days):
+            for day in sorted({anchor+timedelta(days=offset) for anchor in days for offset in range(7) if anchor+timedelta(days=offset)<=last}):
                 try:unit,_,_=quote(service,day,option)
                 except (ValueError,KeyError,TypeError):continue
                 fixed.append((unit,option));break
@@ -61,7 +61,7 @@ def attach_card_prices(services):
                     except (ValueError,TypeError):continue
                     if start<=boundary<=end:days.add(boundary)
             available=False
-            for day in sorted(days):
+            for day in sorted({anchor+timedelta(days=offset) for anchor in days for offset in range(7) if anchor+timedelta(days=offset)<=end}):
                 matching=[p for p in peers if p.starts_on<=day and (not p.ends_on or p.ends_on>=day)]
                 if len(matching)!=1 or matching[0].pk!=price.pk:continue
                 try:

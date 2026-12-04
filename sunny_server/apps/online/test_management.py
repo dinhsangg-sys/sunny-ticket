@@ -22,7 +22,7 @@ class ManagementTests(TestCase):
     def test_admin_save_group_ticket_and_default_price(self):
         url=f'/admin/online/serviceticketgroup/{self.group.pk}/change/'
         response=self.client.get(url);self.assertContains(response,'Giá online mặc định')
-        response=self.client.post(url,{'name':'ECO','name_en':'ECO','sort_order':'0','options-TOTAL_FORMS':'1','options-INITIAL_FORMS':'0','options-MIN_NUM_FORMS':'0','options-MAX_NUM_FORMS':'1000','options-0-ticket_id':'eco','options-0-audience':'adult','options-0-published_price':'600000','options-0-online_price':'540000','options-0-strike_published_price':'on','options-0-active':'on','options-0-sort_order':'0','_save':'Lưu'})
+        response=self.client.post(url,{'name':'ECO','name_en':'ECO','sort_order':'0','options-TOTAL_FORMS':'1','options-INITIAL_FORMS':'0','options-MIN_NUM_FORMS':'0','options-MAX_NUM_FORMS':'1000','options-0-ticket_id':'eco','options-0-audience':'adult','options-0-published_price':'600000','options-0-online_price':'540000','options-0-strike_published_price':'on','options-0-operating_days':[str(i) for i in range(7)],'options-0-active':'on','options-0-sort_order':'0','_save':'Lưu'})
         self.assertEqual(response.status_code,302,str(response.context and response.context.get('inline_admin_formsets')))
         option=self.service.options.get();self.assertEqual(option.online_price,540000);self.assertEqual(option.service_id,self.service.pk)
         self.assertEqual(quote(self.service,timezone.localdate(),option)[0],540000)

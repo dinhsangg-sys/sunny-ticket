@@ -8,7 +8,7 @@ OPTION_UNAVAILABLE='Vé không phục vụ vào ngày đã chọn. Vui lòng ch�
 
 def ensure_available(service,day,option=None):
     if (service.available_from and day<service.available_from) or (service.available_until and day>service.available_until) or service.closures.filter(active=True,starts_on__lte=day,ends_on__gte=day).exists():raise ValueError(UNAVAILABLE)
-    if option and (option.service_id!=service.pk or not option.active or (option.available_from and day<option.available_from) or (option.available_until and day>option.available_until) or option.closures.filter(active=True,starts_on__lte=day,ends_on__gte=day).exists()):raise ValueError(OPTION_UNAVAILABLE)
+    if option and (option.service_id!=service.pk or not option.active or day.weekday() not in option.operating_days or (option.available_from and day<option.available_from) or (option.available_until and day>option.available_until) or option.closures.filter(active=True,starts_on__lte=day,ends_on__gte=day).exists()):raise ValueError(OPTION_UNAVAILABLE)
 
 def candidates(service,start,end,option=None):
     days={start}
@@ -27,10 +27,10 @@ def public_calendar(service):
     options=[]
     if service.ticket_id and not service.ticket_groups.exists():options.append({'min':None,'max':None,'closed':[]})
     for option in service.options.filter(active=True).prefetch_related('closures'):
-        options.append({'min':option.available_from.isoformat() if option.available_from else None,'max':option.available_until.isoformat() if option.available_until else None,'closed':[[c.starts_on.isoformat(),c.ends_on.isoformat()] for c in option.closures.all() if c.active]})
+        options.append({'weekdays':option.operating_days,'min':option.available_from.isoformat() if option.available_from else None,'max':option.available_until.isoformat() if option.available_until else None,'closed':[[c.starts_on.isoformat(),c.ends_on.isoformat()] for c in option.closures.all() if c.active]})
     def ticket_open(option,day):
         value=day.isoformat()
-        return (not option['min'] or value>=option['min']) and (not option['max'] or value<=option['max']) and not any(a<=value<=b for a,b in option['closed'])
+        return day.weekday() in option.get('weekdays',range(7)) and (not option['min'] or value>=option['min']) and (not option['max'] or value<=option['max']) and not any(a<=value<=b for a,b in option['closed'])
     day=first
     while day<=last:
         block=next((c for c in closed if c.starts_on<=day<=c.ends_on),None)

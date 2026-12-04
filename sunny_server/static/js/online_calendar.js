@@ -1,7 +1,7 @@
 (()=>{
 const form=document.querySelector('[data-service-picker]'),source=document.getElementById('service-calendar-data');if(!form||!source)return;
 const data=JSON.parse(source.textContent),input=form.querySelector('[name=visit_date]'),en=form.dataset.lang==='en',locale=en?'en-GB':'vi-VN';
-const parse=value=>new Date(value+'T12:00:00'),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),unavailable=value=>value<data.min||value>data.max||data.closed.some(([a,b])=>a<=value&&value<=b)||(Array.isArray(data.options)&&!data.options.some(o=>(!o.min||value>=o.min)&&(!o.max||value<=o.max)&&!o.closed.some(([a,b])=>a<=value&&value<=b)));
+const parse=value=>new Date(value+'T12:00:00'),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),unavailable=value=>value<data.min||value>data.max||data.closed.some(([a,b])=>a<=value&&value<=b)||(Array.isArray(data.options)&&!data.options.some(o=>(!Array.isArray(o.weekdays)||o.weekdays.includes((parse(value).getDay()+6)%7))&&(!o.min||value>=o.min)&&(!o.max||value<=o.max)&&!o.closed.some(([a,b])=>a<=value&&value<=b)));
 const wrap=document.createElement('div');wrap.className='visit-calendar';input.before(wrap);wrap.append(input);input.type='hidden';
 const trigger=document.createElement('button');trigger.type='button';trigger.className='date-trigger';trigger.id='visit-calendar-trigger';trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','visit-calendar-panel');wrap.append(trigger);
 form.querySelector('label[for="visit-date"]')?.setAttribute('for',trigger.id);

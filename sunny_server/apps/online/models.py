@@ -165,6 +165,8 @@ class ServiceTicketGroup(models.Model):
         if not self.name:raise ValidationError({'name':'Nhập tên nhóm vé.'})
         if self.service_id and ServiceTicketGroup.objects.filter(service_id=self.service_id,name__iexact=self.name).exclude(pk=self.pk).exists():raise ValidationError({'name':'Dịch vụ đã có nhóm vé với tên này.'})
 
+def all_weekdays():return list(range(7))
+
 class ServiceOption(models.Model):
     service=models.ForeignKey(Service,on_delete=models.PROTECT,related_name='options',verbose_name='Dịch vụ')
     group=models.ForeignKey(ServiceTicketGroup,on_delete=models.PROTECT,null=True,blank=True,related_name='options',verbose_name='Nhóm vé')
@@ -173,6 +175,7 @@ class ServiceOption(models.Model):
     strike_published_price=models.BooleanField('Gạch ngang giá công bố',default=False)
     available_from=models.DateField('Vé có hiệu lực từ ngày',null=True,blank=True)
     available_until=models.DateField('Vé có hiệu lực đến ngày',null=True,blank=True)
+    operating_days=models.JSONField('Ngày hoạt động trong tuần',default=all_weekdays,blank=True)
     title=models.CharField('Tên lựa chọn (vd ECO · Người lớn)',max_length=180)
     title_en=models.CharField('Tên lựa chọn tiếng Anh',max_length=180,blank=True)
     ticket_id=models.CharField('Loại vé trong Ticket Management',max_length=120)
@@ -186,6 +189,7 @@ class ServiceOption(models.Model):
         verbose_name='Lựa chọn vé online'
         verbose_name_plural='Lựa chọn vé online'
     def clean(self):
+        if not isinstance(self.operating_days,list) or any(type(day) is not int or not 0<=day<=6 for day in self.operating_days) or len(set(self.operating_days))!=len(self.operating_days):raise ValidationError({'operating_days':'Chọn các thứ hợp lệ trong tuần.'})
         if self.available_from and self.available_until and self.available_until<self.available_from:raise ValidationError({'available_until':'Ngày kết thúc phải từ ngày bắt đầu trở đi.'})
         if self.group_id:
             if self.group.service_id!=self.service_id:raise ValidationError('Nhóm vé phải thuộc dịch vụ này.')

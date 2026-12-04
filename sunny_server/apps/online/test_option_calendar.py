@@ -54,6 +54,37 @@ class OptionCalendarTests(TestCase):
     def test_option_calendar_admin_has_no_hidden_required_ticket_field(self):
         opt=self.option();self.client.force_login(self.admin)
         url='/admin/online/serviceoption/'+str(opt.pk)+'/change/'
-        response=self.client.post(url,{'available_from':str(self.day),'available_until':str(self.day+timedelta(days=10)),'closures-TOTAL_FORMS':'1','closures-INITIAL_FORMS':'0','closures-MIN_NUM_FORMS':'0','closures-MAX_NUM_FORMS':'1000','closures-0-starts_on':str(self.day+timedelta(days=2)),'closures-0-ends_on':str(self.day+timedelta(days=3)),'closures-0-reason':'Seasonal break','closures-0-active':'on','_save':'Lưu'})
+        response=self.client.post(url,{'operating_days':['0','6'],'available_from':str(self.day),'available_until':str(self.day+timedelta(days=10)),'closures-TOTAL_FORMS':'1','closures-INITIAL_FORMS':'0','closures-MIN_NUM_FORMS':'0','closures-MAX_NUM_FORMS':'1000','closures-0-starts_on':str(self.day+timedelta(days=2)),'closures-0-ends_on':str(self.day+timedelta(days=3)),'closures-0-reason':'Seasonal break','closures-0-active':'on','_save':'Lưu'})
         self.assertEqual(response.status_code,302)
-        opt.refresh_from_db();self.assertEqual(opt.available_from,self.day);self.assertEqual(opt.closures.count(),1)
+        opt.refresh_from_db();self.assertEqual(opt.available_from,self.day);self.assertEqual(opt.closures.count(),1);self.assertEqual(opt.operating_days,[0,6])
+
+    def test_weekdays_block_ticket_checkout_and_calendar(self):
+        from .calendar import ensure_available
+        order,_=self.cart_order()
+        opt=self.option(operating_days=[(self.day.weekday()+1)%7])
+        with self.assertRaises(ValueError):ensure_available(self.service,self.day,opt)
+        ensure_available(self.service,self.day+timedelta(days=1),opt)
+        data=public_calendar(self.service)
+        self.assertEqual(data['options'][0]['weekdays'],opt.operating_days)
+        self.assertNotEqual(data['selected'],str(self.day))
+        self.assertEqual(attach_card_prices([self.service])[0].card_price,540000)
+        line=order.lines.get();line.option=opt;line.save()
+        self.assertTrue(order_issues(order))
+        self.client.post('/cart/orders/'+str(order.pk)+'/',{'payment_method':'bank_transfer'})
+        order.refresh_from_db();self.assertIsNone(order.intent_id)
+        opt.operating_days=[];opt.save()
+        self.assertEqual(public_calendar(self.service)['selected'],'')
+        self.assertIsNone(attach_card_prices([self.service])[0].card_price)
+
+    def test_weekday_admin_form_saves_and_validates(self):
+        from .admin import ServiceOptionForm
+        opt=self.option()
+        form=ServiceOptionForm(instance=opt)
+        html=str(form['operating_days'])
+        self.assertIn('Tất cả các thứ',html)
+        self.assertEqual(html.count('checked'),7)
+        field=form.fields['operating_days']
+        self.assertEqual(field.clean(['0','6']),[0,6])
+        with self.assertRaises(ValidationError):field.clean(['7'])
+        opt.operating_days=['0']
+        with self.assertRaises(ValidationError):opt.full_clean()
