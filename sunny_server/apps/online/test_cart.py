@@ -73,7 +73,7 @@ class CartTests(TestCase):
         with self.captureOnCommitCallbacks(execute=True):self.assertEqual(self.hook(intent,transferAmount=1700000).json()['state'],'applied')
         rows=Workspace.objects.get(pk=1).data['bookings'];self.assertEqual(len(rows),2);self.assertEqual(sum(row['payments'][0]['amount'] for row in rows),1700000)
         self.assertEqual(self.hook(intent,transferAmount=1700000).json()['duplicate'],True)
-        self.assertEqual(len(mail.outbox),1);self.assertEqual(mail.outbox[0].to,['admin@example.test'])
+        self.assertEqual(len(mail.outbox),2);self.assertEqual(mail.outbox[0].to,['admin@example.test']);self.assertEqual(mail.outbox[1].to,[order.email])
         self.client.force_login(self.admin);report=self.client.get('/api/reports/payment-methods/',{'source':'tickets','method':'bank_transfer'}).json();self.assertEqual(report['totals']['amount'],1700000);self.assertTrue(all(row['party']=='Digital' for row in report['rows']))
         self.assertContains(self.client.get('/online/staff/'),order.code)
     def test_upload_send_private_files_permissions_and_no_duplicate_mail(self):

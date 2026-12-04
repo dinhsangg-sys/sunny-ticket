@@ -48,6 +48,12 @@ def process(request,key):
             action=request.POST.get('action')
             with transaction.atomic():
                 order=CartOrder.objects.select_for_update().get(pk=key)
+                if action=='payment_confirmation':
+                    if order.status!='paid' or state(order)=='review':raise ValueError('Đơn chưa xác nhận đủ tiền hoặc cần đối soát.')
+                    if order.payment_confirmation_state!='pending':raise ValueError('Xác nhận đã gửi hoặc cần kiểm tra kết quả gửi trước; không gửi lặp.')
+                    from .payment_confirmation import send_confirmation
+                    transaction.on_commit(lambda:send_confirmation(order.pk))
+                    return redirect('online-cart-process',key=key)
                 if action=='cash_confirmation':
                     if order.status!='pending' or order.payment_method!='cash' or not order.cash_requested_at:raise ValueError('Đơn không còn chờ giao vé và thu tiền mặt.')
                     if order.cash_confirmation_state!='pending':raise ValueError('Xác nhận đã gửi hoặc cần kiểm tra kết quả gửi trước; không gửi lặp.')
@@ -67,6 +73,15 @@ def process(request,key):
                     collect_cash(order,request.user,request.POST.get('cash_amount',''),request.POST.get('note','').strip())
                     return redirect('online-cart-process',key=key)
                 if order.status!='paid' or state(order)=='review':raise ValueError('Đơn chưa thanh toán hoặc đang cần đối soát; chưa được gửi vé.')
+                if action=='reopen':
+                    if order.email_state not in ('sent','external','uncertain') and not (order.email_state=='sending' and order.can_reconcile):raise ValueError('Đơn chưa cần mở lại hoặc email đang gửi; chờ và kiểm tra hộp thư trước.')
+                    reason=request.POST.get('reason','').strip()
+                    if request.POST.get('confirmed')!='on' or not 10<=len(reason)<=1000:raise ValueError('Xác nhận đã kiểm tra hộp thư và nhập lý do mở lại từ 10 đến 1000 ký tự.')
+                    AuditLog.objects.create(user=request.user,action='online.cart.reopen:'+order.code+':'+order.email_state)
+                    history=f'\n[{timezone.now().isoformat()} · {request.user.username}] Mở lại từ {order.email_state}: {reason}'
+                    order.email_state='pending';order.send_started_at=None;order.processing_note+=history
+                    order.save(update_fields=['email_state','send_started_at','processing_note'])
+                    return redirect('online-cart-process',key=key)
                 if order.email_state in ('sent','external'):raise ValueError('Đơn đã ghi nhận gửi vé. Không gửi lặp.')
                 if order.email_state=='sending' and not (action=='external' and order.can_reconcile):raise ValueError('Email đang gửi. Nếu bị gián đoạn, chờ 5 phút rồi đối soát hộp thư trước khi ghi nhận đã gửi bên ngoài.')
                 if action=='remove':
@@ -116,7 +131,9 @@ def process(request,key):
                 mail=EmailMessage(subject,body,from_email=booking_sender(),to=[order.email])
                 for item in attachments:mail.attach(*item)
                 if mail.send()!=1:raise RuntimeError('Mail not accepted')
-            except Exception:
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).error('Ticket email failed for %s (%s, SMTP %s)',key,type(exc).__name__,getattr(exc,'smtp_code',None))
                 CartOrder.objects.filter(pk=key,email_state='sending').update(email_state='uncertain')
                 error='Chưa xác nhận máy chủ thư đã nhận. Kiểm tra thư đã gửi trước khi thao tác tiếp; hệ thống không tự gửi lại.'
             else:

@@ -1,0 +1,16 @@
+Hello {{ order.customer_name }},
+
+Payment received — {{ order.code }}
+We have received your payment of {{ total }} VND.
+The Sunny Go team is preparing your tickets and will send them to {{ order.email }} by email. This payment confirmation is not an admission ticket.
+
+{% for line in lines %}{{ line.title }} · {{ line.option }}
+Visit date: {{ line.visit_date|date:'d M Y' }} · Quantity: {{ line.qty }}
+Unit price: {{ line.unit_price }} VND · Subtotal: {{ line.total }} VND
+{% endfor %}
+Total paid: {{ total }} VND
+Booking reference: {{ order.code }}
+Track your booking: {{ lookup_url }}
+
+Sunny Go Vietnam Company Limited
+info@sunnygovn.com · +84 932 548 145

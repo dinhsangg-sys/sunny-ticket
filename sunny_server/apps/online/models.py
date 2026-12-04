@@ -243,6 +243,8 @@ class CartOrder(models.Model):
     notification_state=models.CharField(max_length=20,default='pending')
     cash_confirmation_state=models.CharField(max_length=12,default='pending',choices=[('pending','Chưa gửi xác nhận cho khách'),('sending','Đang gửi xác nhận cho khách'),('sent','Đã gửi xác nhận cho khách'),('uncertain','Chưa rõ kết quả gửi xác nhận — cần kiểm tra')])
     cash_confirmation_sent_at=models.DateTimeField(null=True,blank=True)
+    payment_confirmation_state=models.CharField(max_length=12,default='pending',choices=[('pending','Chưa gửi'),('sending','Đang gửi'),('sent','Đã gửi'),('uncertain','Chưa rõ kết quả — cần kiểm tra')])
+    payment_confirmation_sent_at=models.DateTimeField(null=True,blank=True)
     payment_method=models.CharField('Phương thức thanh toán',max_length=20,default='',blank=True,choices=[('','Chưa chọn'),('bank_transfer','QR chuyển khoản'),('cash','Tiền mặt khi giao vé')])
     cash_requested_at=models.DateTimeField(null=True,blank=True)
     delivery_note=models.CharField('Thông tin giao vé tại Đà Nẵng',max_length=500,blank=True)

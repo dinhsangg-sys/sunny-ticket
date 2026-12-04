@@ -62,6 +62,8 @@ def apply_cart_event(event,intent):
     order.status='paid';order.paid_at=event.transaction_at;order.save(update_fields=['status','paid_at'])
     intent.state='paid';intent.paid_at=timezone.now();intent.save(update_fields=['state','paid_at']);event.state='applied'
     transaction.on_commit(lambda:notify_admin(order.pk))
+    from .payment_confirmation import send_confirmation
+    transaction.on_commit(lambda:send_confirmation(order.pk))
     return 'Đơn giỏ hàng đã thanh toán; chờ quản trị gửi vé.'
 
 
