@@ -5,7 +5,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from .models import CartOrder
-from .booking_email import booking_context
+from .customer_email import customer_context
 from .mail_identity import booking_sender
 
 
@@ -14,12 +14,12 @@ def send_confirmation(key):
     if eligible.update(payment_confirmation_state='sending')!=1:return False
     try:
         order=CartOrder.objects.get(pk=key)
-        context=booking_context(order)
+        context=customer_context(order)
         context['lookup_url']=settings.PUBLIC_SITE_URL.rstrip('/')+'/orders/lookup/?lang=en'
         with translation.override('en'),timezone.override('Asia/Ho_Chi_Minh'):
             plain=render_to_string('online/email/payment_confirmation.txt',context)
             html=render_to_string('online/email/payment_confirmation.html',context)
-        message=EmailMultiAlternatives('Sunny | Payment received | '+order.code,plain,from_email=booking_sender(),to=[order.email],reply_to=[settings.SUPPORT_EMAIL])
+        message=EmailMultiAlternatives('Sunny | Payment successfully | '+order.code,plain,from_email=booking_sender(),to=[order.email],reply_to=[settings.SUPPORT_EMAIL])
         message.attach_alternative(html,'text/html')
         if message.send(fail_silently=False)!=1:raise RuntimeError('Mail not accepted')
         CartOrder.objects.filter(pk=key,payment_confirmation_state='sending').update(payment_confirmation_state='sent',payment_confirmation_sent_at=timezone.now())

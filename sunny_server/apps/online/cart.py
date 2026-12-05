@@ -184,7 +184,7 @@ def state(order):
     return 'pending'
 
 def label(value,lang):
-    return {'cancelled':('Đơn đã hủy','Booking cancelled'),'cash_pending':('Chờ liên hệ giao vé và thu tiền','Awaiting delivery arrangements & cash payment'),'delivered':('Đã giao vé và thu tiền mặt','Tickets delivered — Cash received'),'pending':('Chờ thanh toán','Awaiting payment'),'paid':('Đã thanh toán — Chờ gửi vé','Payment received — Awaiting tickets'),'sent':('Đã gửi vé qua email','Tickets sent by email')}.get(value,('Cần kiểm tra trạng thái, không thanh toán lại.','Please check the order status. Do not pay again.'))[lang=='en']
+    return {'cancelled':('Đơn đã hủy','Booking cancelled'),'cash_pending':('Chờ liên hệ giao vé và thu tiền','Awaiting delivery arrangements & cash payment'),'delivered':('Đã giao vé và thu tiền mặt','Tickets delivered — Cash received'),'pending':('Chờ thanh toán','Awaiting payment'),'paid':('Booking đã thanh toán thành công.','Payment successfully'),'sent':('Đã gửi vé qua email','Tickets sent by email')}.get(value,('Cần kiểm tra trạng thái, không thanh toán lại.','Please check the order status. Do not pay again.'))[lang=='en']
 
 @never_cache
 @require_http_methods(['GET','POST'])
@@ -197,7 +197,7 @@ def order_page(request,key):
                 method=request.POST.get('payment_method','bank_transfer')
                 if method in ('visa','mastercard','card'):raise ValueError('Thanh toán thẻ quốc tế hiện chưa khả dụng. Vui lòng chọn QR hoặc tiền mặt. / International card payments are currently unavailable. Choose QR or cash.')
                 if method not in ('bank_transfer','cash'):raise ValueError('Phương thức thanh toán không hợp lệ. / Invalid payment method.')
-                if order.status!='pending':raise ValueError('Đơn không còn chờ thanh toán. / Order is no longer pending.')
+                if order.status!='pending':return redirect('online-cart-order',key=order.pk)
                 if order.payment_method=='cash':
                     if method=='cash':return redirect('online-cart-order',key=order.pk)
                     raise ValueError('Đã gửi yêu cầu giao vé. Liên hệ Sunny trước khi đổi phương thức. / Contact Sunny before changing the delivery payment method.')

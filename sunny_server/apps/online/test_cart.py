@@ -91,7 +91,7 @@ class CartTests(TestCase):
                 self.client.logout();self.assertEqual(self.client.get('/online/staff/tickets/'+str(ticket.pk)+'/').status_code,302)
                 self.client.force_login(self.admin);download=self.client.get('/online/staff/tickets/'+str(ticket.pk)+'/');self.assertEqual(download.status_code,200);download.close()
                 before=len(mail.outbox);self.assertEqual(self.client.post(url,{'action':'send','confirmed':'on'}).status_code,302)
-                order.refresh_from_db();self.assertEqual(order.email_state,'sent');self.assertEqual(len(mail.outbox),before+1);self.assertEqual(mail.outbox[-1].to,[order.email]);self.assertTrue(mail.outbox[-1].attachments)
+                order.refresh_from_db();self.assertEqual(order.email_state,'sent');self.assertEqual(len(mail.outbox),before+1);self.assertEqual(mail.outbox[-1].to,[order.email]);self.assertTrue(mail.outbox[-1].attachments);self.assertTrue(mail.outbox[-1].alternatives);self.assertIn('Please present your e-tickets for scanning at the entrance.',mail.outbox[-1].body);self.assertContains(self.client.get(url),'Đã gửi vé thành công')
                 self.client.post(url,{'action':'send','confirmed':'on'});self.assertEqual(len(mail.outbox),before+1)
                 self.assertNotContains(self.client.get('/online/staff/'),order.code)
             finally:field.storage=original
@@ -161,7 +161,7 @@ class CartTests(TestCase):
         OnlinePrice.objects.create(service=self.service,option=premium,price=700000,starts_on=timezone.localdate())
         self.service.card_price_source='option';self.service.card_price_option=premium;self.service.full_clean();self.service.save()
         self.assertEqual(attach_card_prices([self.service])[0].card_price,700000)
-        response=self.client.get('/services/',{'lang':'en'});self.assertContains(response,'From');self.assertContains(response,'700,000');self.assertNotContains(response,'HIGH · Adult');self.assertNotContains(response,'Varies by visit date')
+        response=self.client.get('/services/',{'lang':'en'});self.assertContains(response,'From');self.assertContains(response,'700.000');self.assertNotContains(response,'HIGH · Adult');self.assertNotContains(response,'Varies by visit date')
         other=Service.objects.create(title='Other',slug='other-card',ticket_id='eco',summary='x',body='x')
         self.service.card_price_option=ServiceOption.objects.create(service=other,title='Other',ticket_id='eco')
         with self.assertRaises(ValidationError):self.service.full_clean()

@@ -7,7 +7,10 @@ def ot(context,vi,en):return en if context.get('lang')=='en' else vi
 def money(context,value):
     try:result=format(int(value),',')
     except (TypeError,ValueError):return '—'
-    return result if context.get('lang')=='en' else result.replace(',','.')
+    return result.replace(',','.')
 
 from ..richtext import render_body
 register.filter("service_body",render_body)
+
+from ..presentation import english_ticket_label
+register.filter("english_ticket_label",english_ticket_label)

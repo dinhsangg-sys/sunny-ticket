@@ -1,0 +1,23 @@
+Dear Mr./Ms. {{ order.customer_name }},
+
+Thank you for choosing Sunny Go.
+
+Please find attached the e-tickets for your booking {{ order.code }}. Please present your e-tickets for scanning at the entrance.
+
+Kindly review the service details, visit date and ticket information before your visit. Should you require any assistance, please do not hesitate to contact us.
+
+{% for line in lines %}{{ line.title }} · {{ line.option }}
+Visit date: {{ line.visit_date|date:'d M Y' }} · Quantity: {{ line.qty }}
+Unit price: {{ line.unit_price }} VND · Subtotal: {{ line.total }} VND
+{% endfor %}
+Total paid: {{ total }} VND
+
+{% if service_names %}We wish you a wonderful and memorable experience at {{ service_names }}.{% else %}We wish you a wonderful and memorable experience.{% endif %}
+
+Kind regards,
+Sunny Go Customer Service Team
+Sunny Go Vietnam
+booking@sunnygovn.com
+WhatsApp / Zalo: +84 932 548 145
+{% for item in email_links %}{{ item.label }}: {{ item.url }}
+{% endfor %}

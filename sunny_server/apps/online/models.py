@@ -208,7 +208,8 @@ class ServiceOption(models.Model):
     @property
     def display_title_en(self):
         labels={'adult':'Adult','child':'Child','senior':'Senior'}
-        return ((self.group.name_en or self.group.name) if self.group_id else (self.group_name_en or self.group_name))+' · '+labels.get(self.audience,self.audience) if self.group_name and self.audience else (self.title_en or self.title)
+        from .presentation import english_ticket_label
+        return english_ticket_label(((self.group.name_en or self.group.name) if self.group_id else (self.group_name_en or self.group_name))+' · '+labels.get(self.audience,self.audience) if (self.group_id or self.group_name) and self.audience else (self.title_en or self.title))
     def __str__(self):return str(self.service)+' — '+self.display_title
 
 class OptionClosure(models.Model):
