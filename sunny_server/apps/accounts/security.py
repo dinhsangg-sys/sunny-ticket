@@ -40,6 +40,10 @@ class PrivateResponseMiddleware:
     def __init__(self,get_response):self.get_response=get_response
     def __call__(self,request):
         response=self.get_response(request)
+        # Apply to new logins (including admin) and upgrade existing login cookies.
+        # Anonymous customer carts retain their existing lifetime.
+        if getattr(getattr(request,'user',None),'is_authenticated',False) and not request.session.get_expire_at_browser_close():
+            request.session.set_expiry(0)
         response.setdefault('Content-Security-Policy',"base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'")
         if request.path.startswith(('/api/counter/','/api/state/','/api/operations/','/api/reports/','/online/staff/','/online/support/','/management/','/counter/','/admin/','/souvenirs/manage/')) or getattr(getattr(request,'user',None),'is_authenticated',False):
             from django.utils.cache import patch_cache_control,patch_vary_headers
