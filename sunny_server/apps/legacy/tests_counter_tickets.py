@@ -47,7 +47,7 @@ class CounterTicketTests(TestCase):
         response=self.upload();self.assertEqual(response.status_code,201,response.content);batch=CounterTicketBatch.objects.get();self.assertEqual(len(batch.rows),2);self.assertEqual(batch.rows[0]['package'],'ECO TEST')
         self.assertEqual(self.upload().status_code,200);self.assertEqual(CounterTicketBatch.objects.count(),1)
         result=self.generate(batch);self.assertEqual(result.status_code,200,result.content);self.assertEqual(CounterIssuedQR.objects.count(),2)
-        download=self.client.get(result.json()['pdfUrl']);self.assertEqual(download.status_code,200);self.assertEqual(download['X-Frame-Options'],'SAMEORIGIN');blob=b''.join(download.streaming_content);download.close()
+        download=self.client.get(result.json()['pdfUrl']);self.assertEqual(download.status_code,200);self.assertEqual(download['X-Frame-Options'],'SAMEORIGIN');self.assertIn("frame-ancestors 'self'",download['Content-Security-Policy']);self.assertIn('no-store',download['Cache-Control']);blob=b''.join(download.streaming_content);download.close()
         with fitz.open(stream=blob,filetype='pdf') as document:
             self.assertEqual(len(document),2)
             self.assertAlmostEqual(document[0].rect.width*25.4/72,80,places=3);self.assertAlmostEqual(document[0].rect.height*25.4/72,110,places=3)

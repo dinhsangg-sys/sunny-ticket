@@ -44,7 +44,10 @@ class PrivateResponseMiddleware:
         # Anonymous customer carts retain their existing lifetime.
         if getattr(getattr(request,'user',None),'is_authenticated',False) and not request.session.get_expire_at_browser_close():
             request.session.set_expiry(0)
-        response.setdefault('Content-Security-Policy',"base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'")
+        # Respect deliberate @xframe_options_sameorigin previews. CSP 'none'
+        # would otherwise override SAMEORIGIN and block the ticket PDF viewer.
+        ancestors="'self'" if response.get('X-Frame-Options','').upper()=='SAMEORIGIN' else "'none'"
+        response.setdefault('Content-Security-Policy',f"base-uri 'self'; object-src 'none'; frame-ancestors {ancestors}; form-action 'self'")
         if request.path.startswith(('/api/counter/','/api/state/','/api/operations/','/api/reports/','/online/staff/','/online/support/','/management/','/counter/','/admin/','/souvenirs/manage/')) or getattr(getattr(request,'user',None),'is_authenticated',False):
             from django.utils.cache import patch_cache_control,patch_vary_headers
             patch_cache_control(response,private=True,no_store=True,no_cache=True,must_revalidate=True)
