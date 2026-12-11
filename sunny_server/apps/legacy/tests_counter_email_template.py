@@ -4,7 +4,7 @@ from django.test import TestCase, Client, override_settings
 from django.core import mail
 from apps.accounts.models import User
 from .models import Workspace, CounterTicketBatch
-from .counter_email_template import checked_message
+from .counter_email_template import checked_message, render_email, template_data, DEFAULT, LEGACY_DEFAULT
 from . import tests_counter_tickets as fixtures
 
 class CounterEmailTemplateTests(TestCase):
@@ -61,3 +61,39 @@ class CounterEmailTemplateTests(TestCase):
             result=self.client.post(f'/api/counter/ticket-batches/{batch.pk}/email/',json.dumps({'email':'guest@example.com','confirmed':True,'subject':'Vé','body':'Xin kiểm tra PDF đính kèm.'}),content_type='application/json')
         self.assertEqual(result.status_code,200,result.content)
         with self.assertRaises(ValueError):checked_message('Vé {{unknown}}','Nội dung',template=True)
+
+    def test_default_english_body_html_signature_and_no_cashier_salutation(self):
+        obj=Workspace.objects.get(pk=1)
+        obj.data['bookings'][0].update(product='Hoi An Memories Land',ticketType='Eco kid',revenue=540000,customerName='cashier-name')
+        obj.save();self.upload();self.generate();batch=CounterTicketBatch.objects.get()
+        draft=self.client.get(f'/api/counter/ticket-batches/{batch.pk}/email-draft/').json()
+        self.assertIn('Dear Valued Guest,',draft['body'])
+        self.assertNotIn('cashier-name',draft['body'])
+        self.assertIn('Eco Class · Child',draft['body'])
+        self.assertIn('540,000 VND',draft['body'])
+        self.assertIn('wonderful and memorable experience at Hoi An Memories Land',draft['body'])
+        with override_settings(COUNTER_EMAIL_ENABLED=True):
+            response=self.client.post(f'/api/counter/ticket-batches/{batch.pk}/email/',json.dumps({'email':'guest@example.com','confirmed':True}),content_type='application/json')
+        self.assertEqual(response.status_code,200)
+        message=mail.outbox[0];html=message.alternatives[0].content
+        self.assertIn('Please present your e-tickets for scanning at the entrance.',html)
+        self.assertIn('Sunny Go Vietnam',html)
+        self.assertIn('Facebook',html);self.assertIn('TikTok',html)
+        self.assertIn('WhatsApp',html);self.assertIn('Zalo',html)
+        self.assertEqual(message.attachments[0].mimetype,'application/pdf')
+        self.assertIn('Booking Sunny Go',message.from_email)
+
+    def test_original_default_is_upgraded_but_custom_templates_preserved(self):
+        self.assertEqual(template_data({'settings':{'counterEmailTemplate':LEGACY_DEFAULT}}),DEFAULT)
+        custom={'subject':'Custom subject','body':'Custom body'}
+        self.assertEqual(template_data({'settings':{'counterEmailTemplate':custom}}),custom)
+        draft=render_email({'bookingCode':'ST-1','ticketType':'VIP NCT','qty':1,'revenue':100000},data={})
+        self.assertIn('VIP Class · Senior',draft['body'])
+
+    def test_custom_message_is_escaped_in_html(self):
+        self.upload();self.generate();batch=CounterTicketBatch.objects.get()
+        with override_settings(COUNTER_EMAIL_ENABLED=True):
+            response=self.client.post(f'/api/counter/ticket-batches/{batch.pk}/email/',json.dumps({'email':'guest@example.com','confirmed':True,'subject':'Your tickets','body':'Dear Guest,\n<script>alert(1)</script>'}),content_type='application/json')
+        self.assertEqual(response.status_code,200)
+        html=mail.outbox[0].alternatives[0].content
+        self.assertNotIn('<script>',html);self.assertIn('&lt;script&gt;',html)

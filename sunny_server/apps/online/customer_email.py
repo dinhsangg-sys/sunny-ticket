@@ -7,13 +7,17 @@ from .contacts import public_contacts
 from .mail_identity import booking_sender
 
 
-def customer_context(order):
-    context=booking_context(order)
+def email_contact_links():
     contacts=public_contacts()
     links={'WhatsApp':'https://wa.me/84932548145','Zalo':'https://zalo.me/0932548145','Facebook':'https://www.facebook.com/sunnytravelleisure','TikTok':'https://www.tiktok.com/@sunny.travel.leis'}
     for item in contacts['social_links']+contacts['contact_links']:
         if item['label'] in ('WhatsApp','Zalo','LINE','Facebook','TikTok'):links[item['label']]=item['url']
-    context['email_links']=[{'label':label,'url':url} for label,url in links.items()]
+    return [{'label':label,'url':url} for label,url in links.items()]
+
+
+def customer_context(order):
+    context=booking_context(order)
+    context['email_links']=email_contact_links()
     context['service_names']=', '.join(dict.fromkeys(line['title'] for line in context['lines'] if line['title']))
     context['lookup_url']=settings.PUBLIC_SITE_URL.rstrip('/')+'/orders/lookup/?lang=en'
     return context
