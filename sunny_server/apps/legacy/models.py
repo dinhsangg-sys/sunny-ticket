@@ -39,6 +39,18 @@ class CounterIssuedQR(models.Model):
     batch = models.ForeignKey(CounterTicketBatch,on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
 
+class CounterTicketChannelSend(models.Model):
+    request_id=models.UUIDField(unique=True)
+    batch=models.ForeignKey(CounterTicketBatch,on_delete=models.PROTECT,related_name='channel_sends')
+    channel=models.CharField(max_length=12,choices=[('whatsapp','WhatsApp'),('zalo','Zalo'),('line','LINE')])
+    recipient=models.CharField(max_length=200)
+    message=models.TextField()
+    output_hash=models.CharField(max_length=64)
+    confirmed_by=models.ForeignKey('accounts.User',on_delete=models.PROTECT)
+    confirmed_at=models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering=['-confirmed_at','-pk']
+
 class SePayIntent(models.Model):
     id = models.UUIDField(primary_key=True,default=uuid.uuid4,editable=False)
     owner = models.ForeignKey('accounts.User',on_delete=models.PROTECT)
