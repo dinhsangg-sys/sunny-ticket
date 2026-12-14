@@ -15,3 +15,7 @@
 @media(min-width:1201px){.counter-bookings-scroll{max-height:65vh;overflow:auto;overscroll-behavior:contain}.counter-bookings thead th{position:sticky;top:0;z-index:1}.counter-bookings td:last-child{min-width:185px}}
 
 .counter-page label[hidden]{display:none!important}
+
+#counterBankQr{margin-top:10px}.counter-page #counterBankQr[hidden],.counter-page #counterBankStatus[hidden]{display:none!important}
+
+#counterNewSale[hidden]{display:none!important}
