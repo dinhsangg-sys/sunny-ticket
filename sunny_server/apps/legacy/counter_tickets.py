@@ -23,6 +23,7 @@ from .counter import permitted, payment_pending
 from .models import Workspace, CounterTicketBatch, CounterIssuedQR
 from .ticket_processing import extract_tickets, checked_fields, render_tickets, FIELDS
 from .counter_email_template import render_email, checked_message, email_html
+from .original_tickets import source_manifest, original_attachments, verified_sources
 
 def email_ready():
     return bool(getattr(settings,'COUNTER_EMAIL_ENABLED',False) and settings.DEFAULT_FROM_EMAIL and (settings.EMAIL_BACKEND!='django.core.mail.backends.smtp.EmailBackend' or settings.EMAIL_HOST))
@@ -61,7 +62,7 @@ def public_batch(batch,booking):
     try:draft={'subject':batch.email_subject,'body':batch.email_body} if batch.email_state!='idle' else render_email(booking,batch.customer_email or booking.get('customerEmail',''))
     except (ValueError,TypeError,KeyError):draft={'subject':'','body':''};draft_error='Mẫu email chưa hợp lệ. Quản trị kiểm tra mẫu hoặc điền tiêu đề/nội dung riêng trước khi gửi.'
     return {'id':str(batch.pk),'name':batch.source_name,'bookingId':batch.booking_id,'quantity':booking['qty'],'ready':bool(batch.output_hash),'email':batch.customer_email,'emailState':batch.email_state,
-            'emailDraft':draft,'emailDraftError':draft_error,
+            'emailDraft':draft,'emailDraftError':draft_error,'emailAttachmentKind':batch.email_attachment_kind,'emailAttachmentManifest':batch.email_attachment_manifest,
             'emailEnabled':email_ready() and not payment_pending(booking) and not batch.superseded_at and batch.booking_version==booking.get('counterVersion',1), 'selected':batch.selected,
             'archived':bool(batch.superseded_at) or batch.booking_version!=booking.get('counterVersion',1),'createdAt':batch.created_at.isoformat(),
             'rows':[{'page':r['page'],'sourcePage':r.get('source_page',r['page']),**{k:r.get(k,'') for k in FIELDS},'qrUrl':f'/api/counter/ticket-batches/{batch.pk}/qr/{r["page"]}/'} for r in batch.rows]}
@@ -108,7 +109,7 @@ def booking_tickets(request,booking_id):
             folder=directory(batch);write(folder/'source',source_blob)
             for i,(name,blob) in enumerate(sources):write(folder/('original-'+str(i+1)),blob)
             for row in rows:write(folder/(str(row['page'])+'.png'),row.pop('qr_png'))
-            batch.rows=rows;batch.save(update_fields=['rows'])
+            batch.rows=rows;batch.source_manifest=source_manifest(sources);batch.save(update_fields=['rows','source_manifest'])
         return JsonResponse(public_batch(batch,booking),status=201)
     except IntegrityError:
         batch=CounterTicketBatch.objects.filter(owner=request.user,booking_id=booking_id,source_hash=digest).first()
@@ -220,19 +221,27 @@ def email_tickets(request,batch_id):
     blob=output_bytes(batch)
     try:
         body=json.loads(request.body)
-        if not isinstance(body,dict) or set(body)-{'email','confirmed','subject','body'}:raise ValueError('Dữ liệu email không hợp lệ.')
+        if not isinstance(body,dict) or set(body)-{'email','confirmed','subject','body','attachmentKind','originalReviewed'}:raise ValueError('Dữ liệu email không hợp lệ.')
         email=body['email'].strip();validate_email(email)
         if len(email)>254:raise ValueError('Email quá dài.')
         if body.get('confirmed') is not True:raise ValueError('Xác nhận địa chỉ người nhận trước khi gửi.')
+        kind=body.get('attachmentKind','sunny')
+        if kind not in ('sunny','original'):raise ValueError('Chọn loại vé đính kèm hợp lệ.')
+        if kind=='original' and body.get('originalReviewed') is not True:raise ValueError('Xác nhận đã kiểm tra các file/trang vé gốc của đúng khách.')
+        if kind=='original':attachments,attachment_manifest=original_attachments(batch,booking,directory(batch))
+        else:
+            attachments=[('ve-'+booking['bookingCode']+'.pdf',blob,'application/pdf')]
+            attachment_manifest=[{'name':attachments[0][0],'sha256':hashlib.sha256(blob).hexdigest(),'size':len(blob)}]
         draft=checked_message(body.get('subject'),body.get('body')) if 'subject' in body or 'body' in body else render_email(booking,email)
     except ValueError as exc:return JsonResponse({'error':str(exc) or 'Email chưa hợp lệ.'},status=400)
+    except (OSError,RuntimeError):return JsonResponse({'error':'Không đọc được vé gốc. Kiểm tra file/quyền lưu trữ hoặc nhập lại bộ vé.'},status=400)
     except (KeyError,TypeError,AttributeError,ValidationError):return JsonResponse({'error':'Kiểm tra địa chỉ email, tiêu đề/nội dung và xác nhận người nhận.'},status=400)
-    if batch.email_state=='sent' and batch.customer_email==email and batch.email_subject==draft['subject'] and batch.email_body==draft['body']:return JsonResponse({'status':'sent','alreadySent':True})
-    if not CounterTicketBatch.objects.filter(pk=batch.pk,email_state='idle').update(email_state='sending',customer_email=email,email_subject=draft['subject'],email_body=draft['body']):return JsonResponse({'error':'Đợt này đã gửi hoặc kết quả gửi đang cần đối soát. Không gửi lại tự động.'},status=409)
+    if batch.email_state=='sent' and batch.customer_email==email and batch.email_subject==draft['subject'] and batch.email_body==draft['body'] and batch.email_attachment_kind==kind:return JsonResponse({'status':'sent','alreadySent':True})
+    if not CounterTicketBatch.objects.filter(pk=batch.pk,email_state='idle').update(email_state='sending',customer_email=email,email_subject=draft['subject'],email_body=draft['body'],email_attachment_kind=kind,email_attachment_manifest=attachment_manifest):return JsonResponse({'error':'Đợt này đã gửi hoặc kết quả gửi đang cần đối soát. Không gửi lại tự động.'},status=409)
     try:
         message=EmailMessage(draft['subject'],draft['body'],from_email=booking_sender(),to=[email],reply_to=[settings.SUPPORT_EMAIL])
         message.attach_alternative(email_html(booking,draft,email),'text/html')
-        message.attach('ve-'+booking['bookingCode']+'.pdf',blob,'application/pdf')
+        for attachment in attachments:message.attach(*attachment)
         if message.send(fail_silently=False)!=1:raise RuntimeError('Not accepted')
         CounterTicketBatch.objects.filter(pk=batch.pk).update(email_state='sent',emailed_at=timezone.now())
         return JsonResponse({'status':'sent','alreadySent':False})
@@ -242,12 +251,35 @@ def email_tickets(request,batch_id):
 
 @login_required
 @never_cache
+@require_http_methods(['GET'])
+@xframe_options_sameorigin
+def original_preview(request,batch_id,index=None):
+    batch,booking=allowed_batch(request,batch_id)
+    if payment_pending(booking) or batch.superseded_at or batch.booking_version!=booking.get('counterVersion',1):return JsonResponse({'error':'Chỉ xem vé gốc của bộ vé hiện hành đã thanh toán.'},status=409)
+    try:
+        output_bytes(batch)
+        attachments,manifest=original_attachments(batch,booking,directory(batch))
+        if index is None:return JsonResponse({'files':[{**entry,'url':f'/api/counter/ticket-batches/{batch.pk}/originals/{i}/'} for i,entry in enumerate(manifest,1)],'note':'Chỉ các trang chứa vé đã chọn. Kiểm tra đầy đủ từng tệp trước khi gửi.'})
+        if not 1<=index<=len(attachments):raise Http404()
+        name,blob,mime=attachments[index-1]
+        return FileResponse(BytesIO(blob),content_type=mime,filename=name,as_attachment=request.GET.get('download')=='1')
+    except ValueError as exc:return JsonResponse({'error':str(exc)},status=400)
+    except (OSError,RuntimeError):return JsonResponse({'error':'Không đọc được vé gốc. Kiểm tra nguồn lưu trữ hoặc nhập lại file.'},status=400)
+
+@login_required
+@never_cache
 @require_http_methods(['POST'])
 def replace_tickets(request,batch_id):
     batch,booking=allowed_batch(request,batch_id,True)
     if not permitted(request.user,'replace_tickets'):return JsonResponse({'error':'Chưa có quyền thay bộ vé.'},status=403)
+    manifest=batch.source_manifest
+    if not manifest:
+        try:
+            sources=verified_sources(batch,directory(batch))
+            manifest=source_manifest([sources[index] for index in sorted(sources)])
+        except (ValueError,OSError,RuntimeError):manifest=[]
     with transaction.atomic():
-        replacement=CounterTicketBatch.objects.create(owner=request.user,booking_id=batch.booking_id,booking_version=booking.get('counterVersion',1),source_name=batch.source_name,source_hash=hashlib.sha256((batch.source_hash+str(uuid.uuid4())).encode()).hexdigest(),rows=batch.rows,customer_email=booking.get('customerEmail',''))
+        replacement=CounterTicketBatch.objects.create(owner=request.user,booking_id=batch.booking_id,booking_version=booking.get('counterVersion',1),source_name=batch.source_name,source_manifest=manifest,source_hash=hashlib.sha256((batch.source_hash+str(uuid.uuid4())).encode()).hexdigest(),rows=batch.rows,customer_email=booking.get('customerEmail',''))
         target=directory(replacement)
         for file in directory(batch).iterdir():
             if file.name=='source' or file.name.startswith('original-') or file.suffix=='.png':write(target/file.name,file.read_bytes())
