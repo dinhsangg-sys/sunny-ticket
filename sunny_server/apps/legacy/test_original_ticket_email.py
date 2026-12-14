@@ -34,6 +34,7 @@ class OriginalTicketEmailTests(TestCase):
         self.assertIn('no-store',preview['Cache-Control'])
         self.assertEqual(self.send(batch).status_code,200)
         message=mail.outbox[0];self.assertEqual(message.attachments[0].content,self.source)
+        self.assertEqual(message.attachments[0].filename,'Hoi An Memories Show - TEST-1 + TEST-2.pdf')
         batch.refresh_from_db();self.assertEqual(batch.email_attachment_kind,'original')
         self.assertEqual(batch.email_attachment_manifest[0]['sha256'],hashlib.sha256(self.source).hexdigest())
         self.assertEqual(self.send(batch).status_code,200);self.assertEqual(len(mail.outbox),1)

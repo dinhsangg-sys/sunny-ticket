@@ -46,7 +46,10 @@ def original_attachments(batch,booking,folder):
     for number in selected:
         row=by_page[number];chosen.setdefault(row.get('source_index',1),set()).add(row.get('source_page',number))
     attachments=[];manifest=[];total=0
-    code=re.sub(r'[^A-Za-z0-9_-]','',str(booking.get('bookingCode','ticket')))[:100]
+    def safe_name(value):
+        return re.sub(r'[<>:"/\\|?*\x00-\x1f]', '-', str(value)).strip(' .')[:100]
+    service=safe_name(booking.get('product') or 'Hoi An Memories Show')
+    booking_code=safe_name(booking.get('bookingCode') or 'ticket')
     for index,pages in sorted(chosen.items()):
         rows=[r for r in batch.rows if r.get('source_index',1)==index]
         if any(r.get('source_page',r['page']) in pages and r['page'] not in selected for r in rows):raise ValueError('Một trang/ảnh gốc có vé không thuộc lựa chọn của khách. Hãy tách file đúng vé rồi nhập lại; hoặc dùng vé Sunny Go.')
@@ -68,6 +71,9 @@ def original_attachments(batch,booking,folder):
             extension='jpg' if kind=='JPEG' else 'png';mime='image/jpeg' if kind=='JPEG' else 'image/png'
         total+=len(blob)
         if total>LIMIT:raise ValueError('Tổng tệp đính kèm vượt quá 20 MB.')
-        name=f've-goc-{code}-{index}.{extension}'
+        ticket_codes=list(dict.fromkeys(safe_name(r.get('ticket_code') or '') for r in batch.selected if r['page'] in {v['page'] for v in rows} and r.get('ticket_code')))
+        code=' + '.join(ticket_codes)[:120] or booking_code
+        suffix=f' - {index}' if len(chosen)>1 else ''
+        name=f'{service} - {code}{suffix}.{extension}'
         attachments.append((name,blob,mime));manifest.append({'name':name,'size':len(blob),'sha256':hashlib.sha256(blob).hexdigest(),'sourceIndex':index,'pages':sorted(pages)})
     return attachments,manifest
