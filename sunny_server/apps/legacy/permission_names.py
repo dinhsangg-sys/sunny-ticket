@@ -15,3 +15,5 @@ PERMISSIONS.extend([('counter__change','Sửa thông tin booking quầy của b�
 PERMISSIONS.append(('card_fee__manage','Quản lý khai báo phí thanh toán thẻ và thời gian hiệu lực'))
 
 PERMISSIONS.append(('booking__cancel_paid','Hủy booking có thanh toán sau đối soát, có lý do và lưu lịch sử'))
+
+PERMISSIONS += [('counter__view_own_revenue', 'Xem doanh thu cá nhân tại quầy theo ngày và phương thức thanh toán')]

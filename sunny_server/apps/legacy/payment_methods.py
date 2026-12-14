@@ -17,11 +17,14 @@ from .models import Workspace
 from .pricing import amount
 
 METHODS={'cash':'Tiền mặt','bank_transfer':'Chuyển khoản','card':'Thẻ thanh toán','unknown':'Chưa xác định'}
-SOURCES={'tickets':'Bán vé / Booking','souvenirs':'Souvenirs'}
+SOURCES={'counter_own':'Doanh thu cá nhân tại quầy','tickets':'Bán vé / Booking','souvenirs':'Souvenirs'}
 ZONE=ZoneInfo('Asia/Ho_Chi_Minh')
 
 def permitted(user,source):
     if not user.is_authenticated or not user.is_active:return False
+    if source=='counter_own':
+        from .counter import permitted as counter_permitted
+        return counter_permitted(user,'view') and counter_permitted(user,'view_own_revenue')
     if source=='tickets':return user.is_superuser or user.role in ('admin','operator') and (full_access(user) or allowed(user,'receipt.view') and allowed(user,'booking.view'))
     if source=='souvenirs' and settings.SOUVENIRS_ENABLED:
         from apps.souvenirs.views import can
@@ -45,10 +48,11 @@ def payment_method(payment):
     if payment.get('provider') in ('sepay','sepay_test'):return 'bank_transfer'
     return 'unknown'
 
-def source_rows(source):
-    if source=='tickets':
+def source_rows(source,user=None):
+    if source in ('tickets','counter_own'):
         data=Workspace.objects.filter(pk=1).values_list('data',flat=True).first() or {}
         for booking in data.get('bookings',[]):
+            if source=='counter_own' and (user is None or booking.get('source')!='counter' or booking.get('counterSellerId')!=user.pk):continue
             if booking.get('status') in ('cancelled','canceled') or booking.get('cancelledAt'):continue
             for index,payment in enumerate(booking.get('payments') or []):
                 yield {'orderId':str(booking.get('id','')),'receiptId':str(payment.get('id') or index),'code':booking.get('bookingCode') or booking.get('id',''),'party':'Digital' if booking.get('salesChannel')=='online' else booking.get('customerName') or booking.get('agent') or 'Khách lẻ','date':day_of(payment.get('date')) or day_of(payment.get('createdAt')),'method':payment_method(payment),'amount':payment.get('amount',0),'feeData':payment.get('cardFee') or {}}
@@ -58,10 +62,10 @@ def source_rows(source):
             method=payment_method({'method':order.payment_method,'cardFee':order.card_fee})
             yield {'orderId':str(order.pk),'receiptId':str(order.pk),'code':order.code,'party':order.seller_name,'date':timezone.localtime(order.paid_at,ZONE).date().isoformat() if order.paid_at else '','method':method,'amount':order.total,'feeData':order.card_fee or {}}
 
-def build_report(source,start,end,method):
+def build_report(source,start,end,method,user=None):
     selected=set(method.split(',')) if method else set()
     rows=[];warnings={'undatedCount':0,'undatedAmount':0,'invalidCount':0,'cardFeeMissingCount':0}
-    for raw in source_rows(source):
+    for raw in source_rows(source,user):
         if selected and raw['method'] not in selected:continue
         try:
             value=amount(raw['amount'])
@@ -110,7 +114,7 @@ def report_api(request):
             if value and (not re.fullmatch(r'\d{4}-\d{2}-\d{2}',value) or not day_of(value)):raise ValueError('Ngày cần đúng định dạng YYYY-MM-DD.')
         if start and end and start>end:raise ValueError('Từ ngày không thể sau Đến ngày.')
         if method and any(m not in METHODS for m in method.split(',')):raise ValueError('Phương thức thanh toán không hợp lệ.')
-        data=build_report(source,start,end,method)
+        data=build_report(source,start,end,method,request.user)
         return csv_response(data) if request.GET.get('format')=='csv' else JsonResponse(data)
     except (ValueError,TypeError) as exc:return JsonResponse({'error':str(exc)},status=400)
 
@@ -120,4 +124,4 @@ def report_api(request):
 def report_page(request):
     source=request.GET.get('source','tickets')
     if not permitted(request.user,source):return HttpResponseForbidden('Chưa có quyền xem báo cáo thu tiền của module này.')
-    return render(request,'payment_methods.html',{'source':source,'source_label':SOURCES[source],'back_url':'/souvenirs/manage/' if source=='souvenirs' else '/?view=reports#reports'})
+    return render(request,'payment_methods.html',{'source':source,'source_label':SOURCES[source],'back_url':'/counter/' if source=='counter_own' else '/souvenirs/manage/' if source=='souvenirs' else '/?view=reports#reports'})

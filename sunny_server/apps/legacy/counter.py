@@ -51,7 +51,7 @@ def public_booking(row):
 @ensure_csrf_cookie
 def counter_page(request):
     if not permitted(request.user,'view'): return HttpResponseForbidden('Chưa được cấp quyền vào quầy bán vé.')
-    return render(request,'counter.html')
+    return render(request,'counter.html',{'own_revenue_visible':permitted(request.user,'view_own_revenue')})
 
 @login_required
 @never_cache
