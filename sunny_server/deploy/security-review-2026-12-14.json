@@ -1,0 +1,93 @@
+{
+  "checked_on": "2026-12-14",
+  "tool": "pip-audit",
+  "installed_environment_packages_checked": 41,
+  "runtime": [
+    {
+      "name": "asgiref",
+      "version": "3.12.1",
+      "known_advisories": 0
+    },
+    {
+      "name": "django",
+      "version": "5.2.20",
+      "known_advisories": 0
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "known_advisories": 0
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.6",
+      "known_advisories": 0
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.6",
+      "known_advisories": 0
+    },
+    {
+      "name": "pymupdf",
+      "version": "1.28.2",
+      "known_advisories": 0
+    },
+    {
+      "name": "pytesseract",
+      "version": "0.3.13",
+      "known_advisories": 0
+    },
+    {
+      "name": "reportlab",
+      "version": "4.5.1",
+      "known_advisories": 0
+    },
+    {
+      "name": "sqlparse",
+      "version": "0.6.0",
+      "known_advisories": 0
+    },
+    {
+      "name": "whitenoise",
+      "version": "6.12.0",
+      "known_advisories": 0
+    },
+    {
+      "name": "zxing-cpp",
+      "version": "3.1.1",
+      "known_advisories": 0
+    },
+    {
+      "name": "gunicorn",
+      "version": "27.0.1",
+      "known_advisories": 0
+    }
+  ],
+  "linux_note": "Gunicorn 27.0.1 audited from explicit requirement; not executed on Windows.",
+  "frontend": {
+    "sheetjs": "0.20.3",
+    "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
+    "source": "https://docs.sheetjs.com/docs/getting-started/installation/standalone/"
+  },
+  "limits": [
+    "No known advisories returned; this does not establish absence of unknown vulnerabilities.",
+    "No production VPS, proxy, mailbox, OS or native OCR binary scan performed.",
+    "Live deployment check ran with an ephemeral local test key, not server secrets.",
+    "HSTS includeSubDomains and preload intentionally remain false pending subdomain HTTPS review."
+  ],
+  "references": [
+    "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/",
+    "https://github.com/pypa/pip-audit",
+    "https://pillow.readthedocs.io/en/stable/handbook/security.html"
+  ],
+  "validation": {
+    "django_tests_passed": 371,
+    "browser_scenarios_passed_after_targeted_fixture_repairs": 48,
+    "javascript_files_syntax_checked": 55,
+    "django_templates_compiled": 64,
+    "migration_changes": false,
+    "python_static_checks": "Ruff E9,F63,F7,F82,F401,F841 on production modules passed",
+    "dependency_integrity": "pip check passed"
+  }
+}

@@ -20,7 +20,7 @@ class AssetForm(forms.ModelForm):
         if kind=='image':
             if file.size>10*1024*1024:raise forms.ValidationError('Hình ảnh tối đa 10 MB.')
             try:
-                image=Image.open(file)
+                image=Image.open(file,formats=('JPEG','PNG','WEBP'))
                 if ext not in {'JPEG':('.jpg','.jpeg'),'PNG':('.png',),'WEBP':('.webp',)}.get(image.format,()) or image.width*image.height>24000000:raise ValueError()
                 image.verify()
             except Exception:raise forms.ValidationError('Dùng ảnh JPEG, PNG hoặc WebP hợp lệ, tối đa 24 megapixel.')

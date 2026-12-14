@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
 (async()=>{
- const browser=await chromium.launch({channel:'msedge'}),context=await browser.newContext();
+ const browser=await chromium.launch({headless:true,channel:'msedge',args:['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']}),context=await browser.newContext();
  let paymentState='pending',offline=false;
  const payload=()=>({state:paymentState,amount:540000,bookingCode:'BK-TEST',bank:'TEST BANK',accountName:'SUNNY TEST',account:'123456',paymentContent:'TEST-REF',mode:'test',expiresAt:new Date(Date.now()+60000).toISOString(),qrUrl:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lX8AAAAASUVORK5CYII='});
  await context.route('https://sunny.test/**',async route=>{
@@ -22,7 +22,8 @@ const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
  await staff.addScriptTag({content:read('static/js/counter_sepay.js')});
  const screen=await context.newPage();await screen.goto('https://sunny.test/counter/customer-screen/');
  assert(await screen.locator('#screenIdle').isVisible());
- const videoBytes=await screen.evaluate(async()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=90;const ctx=canvas.getContext('2d'),stream=canvas.captureStream(10),recorder=new MediaRecorder(stream),chunks=[];recorder.ondataavailable=e=>chunks.push(e.data);const done=new Promise(resolve=>recorder.onstop=resolve);recorder.start();ctx.fillStyle='gold';ctx.fillRect(0,0,160,90);await new Promise(resolve=>setTimeout(resolve,300));ctx.fillStyle='green';ctx.fillRect(0,0,160,90);await new Promise(resolve=>setTimeout(resolve,300));recorder.stop();await done;stream.getTracks().forEach(t=>t.stop());return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));});
+ const videoBytes=await screen.evaluate(async()=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=90;const ctx=canvas.getContext('2d'),stream=canvas.captureStream(0),recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'}),chunks=[];recorder.ondataavailable=e=>chunks.push(e.data);const done=new Promise(resolve=>recorder.onstop=resolve);recorder.start(100);for(let i=0;i<8;i++){ctx.fillStyle=i%2?'gold':'green';ctx.fillRect(0,0,160,90);stream.getVideoTracks()[0].requestFrame();await new Promise(resolve=>setTimeout(resolve,100))}recorder.requestData();recorder.stop();await done;stream.getTracks().forEach(t=>t.stop());return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));});
+ assert(videoBytes.length>100,'Recorder must produce a nonempty video');assert.equal(Buffer.from(videoBytes).subarray(0,4).toString('hex'),'1a45dfa3');
  await screen.locator('#screenVideoFile').setInputFiles({name:'advert.webm',mimeType:'video/webm',buffer:Buffer.from(videoBytes)});
  await screen.waitForFunction(()=>!document.getElementById('screenVideo').paused&&document.getElementById('screenVideo').readyState>=2,{},{timeout:10000}).catch(async e=>{console.log(await screen.locator('#screenVideo').evaluate(v=>({paused:v.paused,ready:v.readyState,error:v.error?.message,source:v.src})),await screen.locator('#screenSetupStatus').textContent());throw e;});
 

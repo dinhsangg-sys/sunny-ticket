@@ -31,10 +31,10 @@ def checked_file(upload):
         except Exception:raise ValueError('PDF không hợp lệ, có mật khẩu hoặc quá 200 trang.')
         return raw,'.pdf','application/pdf'
     try:
-        image=Image.open(BytesIO(raw));image.verify()
+        image=Image.open(BytesIO(raw),formats=('JPEG','PNG'));image.verify()
         if image.format not in ('JPEG','PNG') or image.width*image.height>25000000:raise ValueError()
         # Re-encode images to discard unrelated payloads and metadata.
-        clean=Image.open(BytesIO(raw));stream=BytesIO();clean.save(stream,format=image.format)
+        clean=Image.open(BytesIO(raw),formats=('JPEG','PNG'));stream=BytesIO();clean.save(stream,format=image.format)
         return stream.getvalue(),('.png' if image.format=='PNG' else '.jpg'),('image/png' if image.format=='PNG' else 'image/jpeg')
     except Exception:raise ValueError('Chỉ nhận PDF, PNG hoặc JPEG hợp lệ.')
 
@@ -48,7 +48,7 @@ def process_redirect(key):
 @require_http_methods(['GET','POST'])
 def process(request,key):
     if not can_process(request.user):return HttpResponseForbidden('Cần quyền xử lý đơn online và quyền bán vé.')
-    order=get_object_or_404(CartOrder,pk=key);error='';message=''
+    order=get_object_or_404(CartOrder,pk=key);error=''
     if request.method=='POST':
         try:
             action=request.POST.get('action')

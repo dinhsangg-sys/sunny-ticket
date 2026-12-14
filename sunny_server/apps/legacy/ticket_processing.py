@@ -184,7 +184,7 @@ def extract_tickets(blob):
                 image=Image.frombytes('RGB',[pix.width,pix.height],pix.samples)
                 append(image,index+1,page,2)
     else:
-        with Image.open(BytesIO(blob)) as original:
+        with Image.open(BytesIO(blob),formats=('JPEG','PNG')) as original:
             if original.format not in ('JPEG','PNG') or original.width*original.height>25000000:raise ValueError('Chỉ hỗ trợ PDF, JPEG/PNG, tối đa 25 triệu điểm ảnh.')
             append(ImageOps.exif_transpose(original).convert('RGB'),1)
     return result

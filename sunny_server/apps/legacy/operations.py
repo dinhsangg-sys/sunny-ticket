@@ -7,7 +7,7 @@ from django.db.models import F
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from apps.audit.models import AuditLog
-from apps.agencies.models import Agency
+from apps.agencies.sync import sync_agencies
 from .models import Workspace
 from .access import allowed, full_access, RESOURCES, NUMBERS, BOOLS, can_field, projected, action_permission
 from .pricing import validate, amount, calculate_booking, sell_price, supplier_options, choose_cost, prepare_manual_cost
@@ -17,15 +17,19 @@ from .partners import partner_types, enforce_partner_types
 def can(user,name): return full_access(user) or allowed(user,name)
 
 def save_workspace(obj,data,user,revision,action):
-    if action not in ('counter.payment_reopen','counter.payment_confirm','counter.booking_checkout','booking.cancel_paid'):
-        from .card_fees import protect_card_receipts
-        protect_card_receipts(obj.data,data)
-    if not Workspace.objects.filter(pk=obj.pk,revision=revision).update(data=data,revision=F('revision')+1):
-        raise RuntimeError('Dữ liệu đã đổi; tải lại trước khi tiếp tục.')
-    for a in data.get('agents',[]):
-        Agency.objects.update_or_create(legacy_id=a['id'],defaults={'name':a['name']})
-    from apps.audit.summary import workspace_details
-    AuditLog.objects.create(user=user,action=action[:100],revision=revision+1,details=workspace_details(obj.data,data),target='/management/?view=bookings#bookings')
+    with transaction.atomic():
+        from django.utils import timezone
+        from .counter_safety import guard_sending_bookings
+        Workspace.objects.filter(pk=obj.pk).update(updated_at=timezone.now())
+        guard_sending_bookings(obj.data,data)
+        if action not in ('counter.payment_reopen','counter.payment_confirm','counter.booking_checkout','booking.cancel_paid'):
+            from .card_fees import protect_card_receipts
+            protect_card_receipts(obj.data,data)
+        if not Workspace.objects.filter(pk=obj.pk,revision=revision).update(data=data,revision=F('revision')+1):
+            raise RuntimeError('Dữ liệu đã đổi; tải lại trước khi tiếp tục.')
+        sync_agencies(data.get('agents',[]))
+        from apps.audit.summary import workspace_details
+        AuditLog.objects.create(user=user,action=action[:100],revision=revision+1,details=workspace_details(obj.data,data),target='/management/?view=bookings#bookings')
 
 @login_required
 @require_http_methods(['GET','POST'])

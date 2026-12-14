@@ -65,7 +65,7 @@ def original_attachments(batch,booking,folder):
                         blob=subset.tobytes(garbage=3,deflate=True)
             extension='pdf';mime='application/pdf'
         else:
-            with Image.open(BytesIO(blob)) as image:
+            with Image.open(BytesIO(blob),formats=('JPEG','PNG')) as image:
                 image.verify();kind=image.format
             if kind not in ('JPEG','PNG') or pages!={1}:raise ValueError('Ảnh vé gốc không hợp lệ.')
             extension='jpg' if kind=='JPEG' else 'png';mime='image/jpeg' if kind=='JPEG' else 'image/png'

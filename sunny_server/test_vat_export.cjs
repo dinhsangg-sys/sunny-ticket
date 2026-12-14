@@ -11,6 +11,6 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),{chromium}=
  await page.locator('#vf').fill('2026-10-31');await page.locator('#vf').dispatchEvent('change');await button.click();assert.equal(await page.evaluate(()=>window.exports.length),2);assert.match(alerts.at(-1),/Không có booking VAT/);
  await page.locator('#vrate').selectOption('8');await button.click();assert.deepEqual(await page.evaluate(()=>window.exports.at(-1).data.slice(9,-1).map(row=>row[0])),['B']);
  await page.locator('#vf').fill('2026-11-02');await button.click();assert.match(alerts.at(-1),/Từ ngày/);assert.equal(await page.evaluate(()=>window.exports.length),3);
- await page.locator('#vf').fill('2026-10-01');await page.evaluate(()=>delete window.XLSX);await button.click();assert.match(alerts.at(-1),/thư viện Excel/);assert.deepEqual(errors,[]);
+ await page.locator('#vf').fill('2026-10-01');await page.locator('#vf').dispatchEvent('change');await page.evaluate(()=>{window.XLSX=undefined});await button.click();assert.match(alerts.at(-1),/thư viện Excel/);assert.deepEqual(errors,[]);
  console.log('PASS: VAT date/rate filters, inclusive history boundaries, excludes non-VAT, export/screen totals match, numeric currency/percent formatting, Unicode, empty/invalid ranges and missing library.');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

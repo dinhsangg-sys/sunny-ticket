@@ -15,7 +15,7 @@ class ImageCheckForm(forms.ModelForm):
         if image and hasattr(image,'content_type'):
             if image.size>5*1024*1024:raise ValidationError('Ảnh tối đa 5 MB.')
             try:
-                picture=Image.open(image);picture.verify()
+                picture=Image.open(image,formats=('JPEG','PNG','WEBP'));picture.verify()
                 if picture.format not in ('JPEG','PNG','WEBP') or picture.width*picture.height>25000000:raise ValueError()
             except Exception:raise ValidationError('Chỉ dùng JPEG/PNG/WebP hợp lệ, tối đa 25 triệu điểm ảnh.')
             image.seek(0)

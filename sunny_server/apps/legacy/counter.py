@@ -83,7 +83,7 @@ def _counter_api(request):
         if query:
             from .models import CounterTicketBatch
             ids={b['id'] for b in own};matches=set()
-            for batch in CounterTicketBatch.objects.filter(booking_id__in=ids,owner=user):
+            for batch in CounterTicketBatch.objects.filter(booking_id__in=ids,owner=user).only('booking_id','selected','rows'):
                 if any(query in str(r.get('ticket_code','')).casefold() for r in batch.selected or batch.rows):matches.add(batch.booking_id)
             own=[b for b in own if query in str(b.get('bookingCode','')).casefold() or b['id'] in matches]
         own.sort(key=lambda b:b.get('createdAt') or '',reverse=True)

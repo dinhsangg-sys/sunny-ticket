@@ -58,7 +58,7 @@ def upload(request):
     photo=request.FILES.get('image')
     if not photo or photo.size>5*1024*1024:return JsonResponse({'error':'Chọn ảnh JPEG, PNG hoặc WebP tối đa 5 MB.'},status=400)
     try:
-        image=Image.open(photo)
+        image=Image.open(photo,formats=('JPEG','PNG','WEBP'))
         if image.format not in ('JPEG','PNG','WEBP') or image.width*image.height>25000000:raise ValueError()
         image.load();image.thumbnail((2000,2000));output=BytesIO();image.convert('RGB').save(output,'JPEG',quality=88)
     except Exception:return JsonResponse({'error':'Ảnh không hợp lệ.'},status=400)

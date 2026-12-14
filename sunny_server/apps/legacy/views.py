@@ -6,7 +6,7 @@ from django.http import JsonResponse, HttpResponseForbidden, FileResponse
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
-from apps.agencies.models import Agency
+from apps.agencies.sync import sync_agencies
 from apps.audit.models import AuditLog
 from .models import Workspace, Attachment
 from .access import full_access
@@ -74,10 +74,14 @@ def state(request):
         if len(ids) != len(set(ids)): raise ValueError()
     except (ValueError,KeyError,TypeError) as exc: return JsonResponse({'error':str(exc) or 'Dữ liệu không hợp lệ'},status=400)
     with transaction.atomic():
+        from django.utils import timezone
+        from .counter_safety import guard_sending_bookings
+        Workspace.objects.filter(pk=1).update(updated_at=timezone.now())
+        try:guard_sending_bookings(obj.data,data)
+        except ValueError as exc:return JsonResponse({'error':str(exc)},status=409)
         updated = Workspace.objects.filter(pk=1,revision=revision).update(data=data,revision=F('revision')+1)
         if not updated: return JsonResponse({'error':'Người khác đã thay đổi dữ liệu. Tải lại trang trước khi sửa tiếp.'},status=409)
-        for a in agents:
-            Agency.objects.update_or_create(legacy_id=str(a['id']),defaults={'name':str(a.get('name',''))})
+        sync_agencies(agents)
         from apps.audit.summary import workspace_details
         AuditLog.objects.create(user=request.user,action='workspace.save',revision=revision+1,details=workspace_details(obj.data,data),target='/management/')
     return JsonResponse({'revision':revision+1,'data':data})

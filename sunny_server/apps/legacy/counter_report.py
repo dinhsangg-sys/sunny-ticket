@@ -1,6 +1,7 @@
 import hashlib
 import re
 from io import BytesIO
+from collections import defaultdict
 import pymupdf as fitz
 from PIL import Image
 from django.contrib.auth.decorators import login_required
@@ -71,13 +72,21 @@ def report_page(request):
 def report_api(request):
     if not report_allowed(request.user):return JsonResponse({'error':'Chưa có quyền báo cáo đối chiếu vé.'},status=403)
     bookings=rows_for(request.user);query=request.GET;result=[]
+    filtered=[]
     for booking in bookings:
         day=booking.get('date','')
         if query.get('from') and day<query['from'] or query.get('to') and day>query['to']:continue
         if query.get('seller') and query['seller'].casefold() not in booking.get('agent','').casefold():continue
         if query.get('q') and query['q'].casefold() not in booking.get('bookingCode','').casefold():continue
-        batches=list(CounterTicketBatch.objects.filter(booking_id=booking['id']).order_by('-created_at'))
-        for batch in batches or [None]:
+        filtered.append(booking)
+    grouped=defaultdict(list)
+    booking_ids=[b['id'] for b in filtered]
+    for offset in range(0,len(booking_ids),500):
+        for batch in CounterTicketBatch.objects.filter(booking_id__in=booking_ids[offset:offset+500]).order_by('-created_at'):
+            grouped[batch.booking_id].append(batch)
+    for booking in filtered:
+        day=booking.get('date','')
+        for batch in grouped[booking['id']] or [None]:
             check=comparison(batch,booking) if batch else {'status':'missing','archived':False,'quantityMatchesBooking':False}
             if query.get('status') and query['status']!=check['status']:continue
             result.append({'bookingId':booking['id'],'code':booking.get('bookingCode'),'date':day,'seller':booking.get('agent'),'qty':booking['qty'],'batchId':str(batch.pk) if batch else None,'createdAt':batch.created_at.isoformat() if batch else '',**{k:check[k] for k in ('status','archived','quantityMatchesBooking')}})

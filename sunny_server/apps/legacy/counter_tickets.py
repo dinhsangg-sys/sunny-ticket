@@ -23,6 +23,7 @@ from .counter import permitted, payment_pending
 from .models import Workspace, CounterTicketBatch, CounterIssuedQR
 from .ticket_processing import extract_tickets, checked_fields, render_tickets, FIELDS
 from .counter_email_template import render_email, checked_message, email_html
+import pymupdf
 from .original_tickets import source_manifest, original_attachments, verified_sources
 
 def email_ready():
@@ -57,9 +58,9 @@ def require_replacement(user,booking):
     if needs_replacement(booking) and not permitted(user,'replace_tickets'):
         raise ValueError('Cần quyền thay bộ vé để tạo phiên bản mới. Bộ vé cũ vẫn được giữ.')
 
-def public_batch(batch,booking):
+def public_batch(batch,booking,data=None):
     draft_error=''
-    try:draft={'subject':batch.email_subject,'body':batch.email_body} if batch.email_state!='idle' else render_email(booking,batch.customer_email or booking.get('customerEmail',''))
+    try:draft={'subject':batch.email_subject,'body':batch.email_body} if batch.email_state!='idle' else render_email(booking,batch.customer_email or booking.get('customerEmail',''),data=data)
     except (ValueError,TypeError,KeyError):draft={'subject':'','body':''};draft_error='Mẫu email chưa hợp lệ. Quản trị kiểm tra mẫu hoặc điền tiêu đề/nội dung riêng trước khi gửi.'
     return {'id':str(batch.pk),'name':batch.source_name,'bookingId':batch.booking_id,'quantity':booking['qty'],'ready':bool(batch.output_hash),'email':batch.customer_email,'emailState':batch.email_state,
             'emailDraft':draft,'emailDraftError':draft_error,'emailAttachmentKind':batch.email_attachment_kind,'emailAttachmentManifest':batch.email_attachment_manifest,
@@ -76,7 +77,8 @@ def booking_tickets(request,booking_id):
     if request.method=='GET':
         batches=CounterTicketBatch.objects.filter(booking_id=booking_id).order_by('-created_at')
         if not request.user.is_superuser:batches=batches.filter(owner=request.user)
-        return JsonResponse({'booking':{'code':booking['bookingCode'],'qty':booking['qty'],'email':booking.get('customerEmail',''),'paymentPending':payment_pending(booking)},'canConfirmPayment':permitted(request.user,'create'),'canImport':permitted(request.user,'create'),'hasIssued':needs_replacement(booking),'canReplace':permitted(request.user,'replace_tickets'),'batches':[public_batch(b,booking) for b in batches]})
+        template_data=Workspace.objects.filter(pk=1).values_list('data',flat=True).first() or {}
+        return JsonResponse({'booking':{'code':booking['bookingCode'],'qty':booking['qty'],'email':booking.get('customerEmail',''),'paymentPending':payment_pending(booking)},'canConfirmPayment':permitted(request.user,'create'),'canImport':permitted(request.user,'create'),'hasIssued':needs_replacement(booking),'canReplace':permitted(request.user,'replace_tickets'),'batches':[public_batch(b,booking,template_data) for b in batches]})
     replacing=request.POST.get('replace')=='1'
     if needs_replacement(booking) and not permitted(request.user,'replace_tickets'):
         return JsonResponse({'error':'Chưa được cấp quyền thay bộ vé (counter.replace_tickets). Liên hệ quản trị cấp quyền để cập nhật file và tạo lại vé.'},status=403)
@@ -92,6 +94,12 @@ def booking_tickets(request,booking_id):
     if existing:return JsonResponse(public_batch(existing,booking))
     try:
         require_replacement(request.user,booking)
+        pages=0
+        for _,source in sources:
+            if source.startswith(b'%PDF-'):
+                with pymupdf.open(stream=source,filetype='pdf') as document:pages+=len(document)
+            else:pages+=1
+            if pages>50:raise ValueError('Tổng tối đa 50 trang/ảnh trong một đợt nhập. Chia thành các bộ nhỏ hơn.')
         rows=[]
         for source_index,(name,blob) in enumerate(sources,1):
             extracted=extract_tickets(blob)
@@ -137,6 +145,7 @@ def generate_tickets(request,batch_id):
     if payment_pending(booking):return JsonResponse({'error':'Booking đang chờ thanh toán. Nhân viên cần xác nhận đã nhận đủ tiền trước khi xuất vé.'},status=409)
     try:
         body=json.loads(request.body)
+        if not isinstance(body,dict):raise ValueError('Dữ liệu vé phải là đối tượng JSON.')
         if batch.booking_version!=booking.get('counterVersion',1) or batch.superseded_at:raise ValueError('Phiên bản vé cũ. Tạo phiên bản mới theo booking hiện tại.')
         if body.get('confirmed') is not True:raise ValueError('Xác nhận đã kiểm tra QR/thông tin/ngày sử dụng trước khi xuất.')
         requested=body['rows']
@@ -144,6 +153,7 @@ def generate_tickets(request,batch_id):
         if len(requested)!=int(booking['qty']):raise ValueError(f"Booking {booking.get('bookingCode',booking['id'])}: {booking['qty']} vé, đã chọn {len(requested)} vé. Chỉ xuất khi chọn đúng số lượng booking.")
         by_page={r['page']:r for r in batch.rows};seen=set();selected=[]
         for row in requested:
+            if not isinstance(row,dict) or type(row.get('page')) is not int:raise ValueError('Trang vé phải là số nguyên hợp lệ.')
             page=row['page']
             if page in seen or page not in by_page:raise ValueError('Trang vé không hợp lệ hoặc bị chọn trùng.')
             seen.add(page);selected.append({'page':page,'qr_hash':by_page[page]['qr_hash'],**checked_fields(row)})
@@ -164,7 +174,6 @@ def generate_tickets(request,batch_id):
             else:
                 require_replacement(request.user,booking)
                 if batch.booking_version!=booking.get('counterVersion',1):raise ValueError('Booking vừa thay đổi. Tạo phiên bản mới.')
-                existing=set(CounterIssuedQR.objects.filter(booking_id=batch.booking_id).values_list('qr_hash',flat=True));hashes={r['qr_hash'] for r in selected}
                 for row in selected:
                     issued,created=CounterIssuedQR.objects.get_or_create(qr_hash=row['qr_hash'],defaults={'booking_id':batch.booking_id,'batch':batch})
                     if issued.booking_id!=batch.booking_id:
@@ -195,6 +204,7 @@ def tickets_pdf(request,batch_id):
     from io import BytesIO
     batch,booking=allowed_batch(request,batch_id)
     if payment_pending(booking):return JsonResponse({'error':'Booking chưa xác nhận thanh toán; chưa tải/in vé.'},status=409)
+    if batch.superseded_at or batch.booking_version!=booking.get('counterVersion',1):return JsonResponse({'error':'Bộ vé đã được thay hoặc booking đã sửa. Mở bộ vé hiện hành để in lại.'},status=409)
     blob=output_bytes(batch)
     return FileResponse(BytesIO(blob),content_type='application/pdf',as_attachment=request.GET.get('download')=='1',filename='ve-80x110-'+str(batch.pk)+'.pdf')
 
@@ -237,7 +247,15 @@ def email_tickets(request,batch_id):
     except (OSError,RuntimeError):return JsonResponse({'error':'Không đọc được vé gốc. Kiểm tra file/quyền lưu trữ hoặc nhập lại bộ vé.'},status=400)
     except (KeyError,TypeError,AttributeError,ValidationError):return JsonResponse({'error':'Kiểm tra địa chỉ email, tiêu đề/nội dung và xác nhận người nhận.'},status=400)
     if batch.email_state=='sent' and batch.customer_email==email and batch.email_subject==draft['subject'] and batch.email_body==draft['body'] and batch.email_attachment_kind==kind:return JsonResponse({'status':'sent','alreadySent':True})
-    if not CounterTicketBatch.objects.filter(pk=batch.pk,email_state='idle').update(email_state='sending',customer_email=email,email_subject=draft['subject'],email_body=draft['body'],email_attachment_kind=kind,email_attachment_manifest=attachment_manifest):return JsonResponse({'error':'Đợt này đã gửi hoặc kết quả gửi đang cần đối soát. Không gửi lại tự động.'},status=409)
+    try:
+        with transaction.atomic():
+            Workspace.objects.filter(pk=1).update(updated_at=timezone.now())
+            fresh=booking_for(request.user,batch.booking_id)
+            current=CounterTicketBatch.objects.select_for_update().get(pk=batch.pk)
+            if payment_pending(fresh) or current.superseded_at or current.booking_version!=fresh.get('counterVersion',1) or current.output_hash!=batch.output_hash:
+                return JsonResponse({'error':'Booking hoặc bộ vé vừa thay đổi. Mở lại để kiểm tra trước khi gửi.'},status=409)
+            if not CounterTicketBatch.objects.filter(pk=batch.pk,email_state='idle').update(email_state='sending',customer_email=email,email_subject=draft['subject'],email_body=draft['body'],email_attachment_kind=kind,email_attachment_manifest=attachment_manifest):return JsonResponse({'error':'Đợt này đã gửi hoặc kết quả gửi đang cần đối soát. Không gửi lại tự động.'},status=409)
+    except OperationalError:return JsonResponse({'error':'Đang có thao tác khác cập nhật booking. Mở lại để kiểm tra trước khi gửi.'},status=409)
     try:
         message=EmailMessage(draft['subject'],draft['body'],from_email=booking_sender(),to=[email],reply_to=[settings.SUPPORT_EMAIL])
         message.attach_alternative(email_html(booking,draft,email),'text/html')
