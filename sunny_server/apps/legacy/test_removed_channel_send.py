@@ -9,7 +9,7 @@ class RemovedChannelSendTests(TestCase):
         self.client.force_login(user)
         response=self.client.get('/counter/')
         self.assertNotContains(response,'counter_channel_send.js')
-        self.assertContains(response,'counter_tickets.js?v=1.35.1')
+        self.assertContains(response,'counter_tickets.js?v=1.37.0')
         url=f'/api/counter/ticket-batches/{uuid.uuid4()}/channel-send/'
         self.assertEqual(self.client.get(url).status_code,404)
         self.assertEqual(self.client.post(url,{},content_type='application/json').status_code,404)

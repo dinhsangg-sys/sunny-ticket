@@ -13,3 +13,5 @@
 @media(max-width:550px){.counter-bookings tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.counter-bookings td:first-child{grid-column:1/-1}.counter-bookings td:nth-child(2){grid-column:1/-1;grid-row:auto}.counter-bookings td:last-child .btn{flex:1 1 140px}}
 
 @media(min-width:1201px){.counter-bookings-scroll{max-height:65vh;overflow:auto;overscroll-behavior:contain}.counter-bookings thead th{position:sticky;top:0;z-index:1}.counter-bookings td:last-child{min-width:185px}}
+
+.counter-page label[hidden]{display:none!important}

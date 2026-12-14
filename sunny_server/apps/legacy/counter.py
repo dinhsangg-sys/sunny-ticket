@@ -57,6 +57,14 @@ def counter_page(request):
 @never_cache
 @require_http_methods(['GET','POST'])
 def counter_api(request):
+    if request.method=='GET':return _counter_api(request)
+    try:
+        with transaction.atomic():
+            Workspace.objects.filter(pk=1).update(updated_at=timezone.now())
+            return _counter_api(request)
+    except OperationalError:return JsonResponse({'error':'Đang có giao dịch khác lưu. Thử lại cùng lần lưu.'},status=409)
+
+def _counter_api(request):
     user=request.user
     if not permitted(user,'view') or request.method=='POST' and not permitted(user,'create'):
         return JsonResponse({'error':'Chưa được cấp quyền thao tác tại quầy.'},status=403)
@@ -70,13 +78,21 @@ def counter_api(request):
             except (ValueError,KeyError,TypeError):ready=False
             tickets.append({'id':ticket['id'],'name':ticket.get('name',''),'product':ticket.get('product',''),'ready':ready})
         own=[public_booking(b) for b in obj.data.get('bookings',[]) if b.get('source')=='counter' and b.get('counterSellerId')==user.pk]
+        query=request.GET.get('q','').strip().casefold()
+        if len(query)>120:return JsonResponse({'error':'Mã tìm kiếm tối đa 120 ký tự.'},status=400)
+        if query:
+            from .models import CounterTicketBatch
+            ids={b['id'] for b in own};matches=set()
+            for batch in CounterTicketBatch.objects.filter(booking_id__in=ids,owner=user):
+                if any(query in str(r.get('ticket_code','')).casefold() for r in batch.selected or batch.rows):matches.add(batch.booking_id)
+            own=[b for b in own if query in str(b.get('bookingCode','')).casefold() or b['id'] in matches]
         own.sort(key=lambda b:b.get('createdAt') or '',reverse=True)
         from .sepay import ready
         from .booking_cancellation import can_cancel
         return JsonResponse({'sepayEnabled':ready(),'today':day,'seller':user.get_username(),'canCancelPaid':can_cancel(user),'canCreate':permitted(user,'create'),'canConfirmPayment':permitted(user,'create'),'canChange':permitted(user,'change'),'canReplace':permitted(user,'replace_tickets'),'canReport':permitted(user,'report'),'tickets':tickets,'bookings':own[:100]})
     try:
         body=json.loads(request.body)
-        fields={'requestId','ticketId','qty','sellPrice','hasVat','note','customerEmail','paymentMethod'}
+        fields={'requestId','ticketId','qty','sellPrice','hasVat','note','customerEmail','paymentMethod','checkout','cardScheme','cardOrigin'}
         if not isinstance(body,dict) or set(body)-fields: raise ValueError('Không được thay ngày, người bán, giá vốn hoặc các trường ngoài biểu mẫu quầy.')
         email=body.get('customerEmail','').strip()
         if email:validate_email(email)
@@ -84,12 +100,17 @@ def counter_api(request):
         request_id=str(uuid.UUID(body['requestId']))
         method=body.get('paymentMethod','cash')
         if method not in PAYMENT_METHODS:raise ValueError('Phương thức thanh toán không hợp lệ.')
+        checkout=body.get('checkout',False)
+        if type(checkout) is not bool:raise ValueError('Quy trình không hợp lệ.')
+        if not checkout and (body.get('cardScheme') or body.get('cardOrigin')):raise ValueError('Thông tin thẻ không hợp lệ.')
+        if method!='card' and (body.get('cardScheme') or body.get('cardOrigin')):raise ValueError('Chỉ nhập thông tin thẻ khi thanh toán thẻ.')
         ticket_id=body['ticketId'];qty=amount(body['qty']);price=amount(body['sellPrice']);vat=body.get('hasVat',False);note=body.get('note','')
         if qty<=0 or qty!=qty.to_integral_value() or qty>10000: raise ValueError('Số lượng phải là số nguyên từ 1 đến 10000.')
         if price!=price.to_integral_value(): raise ValueError('Giá bán nhập theo đồng, không có phần thập phân.')
         amount(price*qty)
         if not isinstance(vat,bool) or not isinstance(note,str) or len(note)>2000 or not isinstance(ticket_id,str):raise ValueError('VAT/ghi chú/loại vé không hợp lệ.')
         fingerprint=hashlib.sha256(json.dumps({'ticketId':ticket_id,'qty':str(qty.normalize()),'price':str(price.normalize()),'vat':vat,'note':note,'email':email,'paymentMethod':method},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        if checkout:fingerprint=hashlib.sha256((fingerprint+json.dumps({'checkout':True,'scheme':body.get('cardScheme'),'origin':body.get('cardOrigin')},sort_keys=True)).encode()).hexdigest()
         data=copy.deepcopy(obj.data)
         existing=next((b for b in data.get('bookings',[]) if b.get('counterRequestId')==request_id and b.get('counterSellerId')==user.pk),None)
         if any(b.get('counterRequestId')==request_id and b.get('counterSellerId')==user.pk for b in data.get('cancelledBookingCodes',[])):raise ValueError('Lần tạo booking này đã hủy.')
@@ -108,8 +129,25 @@ def counter_api(request):
              'customerEmail':email,'hasVat':vat,'vatRate':15 if vat else 0,'note':note,'status':'pending_payment','paymentMethod':method,'counterPaymentFlow':'manual_confirmation_v1','payments':[],'supplierPayments':[]}
         calculate_booking(row)
         row['counterVersion']=1
+        if checkout:
+            row['counterCheckout']='quick_v1'
+            if method in ('cash','card'):
+                total=amount(row['revenue']);now=timezone.now().isoformat();fee=None
+                if method=='card':
+                    from .card_fees import quote_fee
+                    fee=quote_fee(body.get('cardScheme'),body.get('cardOrigin'),total)
+                if total>0:row['payments'].append({'id':str(uuid.uuid4()),'date':day,'amount':float(total),'method':method,'note':'Đã thu đủ trước khi tạo booking — '+user.get_username(),'createdBy':user.pk,'createdAt':now,**({'cardFee':fee} if fee else {})})
+                row.update(status='completed',counterPaymentConfirmedAt=now,counterPaymentConfirmedBy=user.get_username())
+                calculate_booking(row)
+            else:
+                from .sepay import new_counter_intent
+                new_counter_intent(row,user,amount(row['revenue']))
         data.setdefault('bookings',[]).append(row);enforce_ticket_lifecycle(obj.data,data)
-        with transaction.atomic():save_workspace(obj,data,user,obj.revision,'counter.booking_create')
+        with transaction.atomic():save_workspace(obj,data,user,obj.revision,'counter.booking_checkout' if checkout else 'counter.booking_create')
         return JsonResponse({'booking':public_booking(row),'duplicate':False},status=201)
-    except (RuntimeError,OperationalError):return JsonResponse({'error':'Có giao dịch khác đang lưu. Hãy thử lại cùng lần lưu; hệ thống sẽ kiểm tra để tránh tạo trùng.'},status=409)
-    except (ValueError,TypeError,KeyError,AttributeError,ValidationError):return JsonResponse({'error':'Dữ liệu chưa hợp lệ hoặc giá vốn mặc định chưa sẵn sàng. Kiểm tra số lượng/giá bán và liên hệ quản trị nếu loại vé chưa có mặc định rõ ràng.'},status=400)
+    except (RuntimeError,OperationalError):
+        transaction.set_rollback(True)
+        return JsonResponse({'error':'Có giao dịch khác đang lưu. Hãy thử lại cùng lần lưu; hệ thống sẽ kiểm tra để tránh tạo trùng.'},status=409)
+    except (ValueError,TypeError,KeyError,AttributeError,ValidationError) as exc:
+        transaction.set_rollback(True)
+        return JsonResponse({'error':str(exc) if isinstance(exc,ValueError) else 'Dữ liệu chưa hợp lệ hoặc giá vốn mặc định chưa sẵn sàng. Kiểm tra số lượng/giá bán và liên hệ quản trị nếu loại vé chưa có mặc định rõ ràng.'},status=400)

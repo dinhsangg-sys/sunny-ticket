@@ -68,6 +68,15 @@ def staff_data(intent):
     token=signing.dumps({'intent':str(intent.pk)},key=settings.SEPAY_WEBHOOK_SECRET,salt=SALT) if ready() else None
     return {'id':str(intent.pk),**customer_data(intent),'displayUrl':'/pay/sepay/#'+token if token else None}
 
+
+def new_counter_intent(row,user,due):
+    if not ready():raise ValueError('SePay chưa sẵn sàng. Liên hệ quản trị cấu hình trước khi tạo booking chuyển khoản.')
+    if due<=0 or due!=due.to_integral_value():raise ValueError('Số tiền chuyển khoản phải là số nguyên dương.')
+    SePayIntent.objects.filter(booking_id=row['id'],state='pending').update(state='expired')
+    intent=SePayIntent.objects.create(owner=user,booking_id=row['id'],booking_code=row['bookingCode'],booking_version=row.get('counterVersion',1),booking_fingerprint=booking_fingerprint(row),code='STP'+str(uuid.uuid4().int%10**18).zfill(18),amount=due,bank_code=settings.SEPAY_BANK_CODE,gateway=settings.SEPAY_GATEWAY,account_number=settings.SEPAY_ACCOUNT_NUMBER,account_name=settings.SEPAY_ACCOUNT_NAME,mode=settings.SEPAY_MODE,expires_at=timezone.now()+timedelta(seconds=settings.SEPAY_TTL_SECONDS))
+    row.update(paymentMethod='bank_transfer',sepayIntentId=str(intent.pk))
+    return intent
+
 @login_required
 @never_cache
 @require_POST
@@ -86,9 +95,7 @@ def create_intent(request,booking_id):
             if existing:
                 if existing.amount!=due or existing.booking_version!=row.get('counterVersion',1) or existing.booking_fingerprint!=booking_fingerprint(row):raise ValueError('Booking đã đổi. Hủy phiên QR cũ trước khi tạo lại.')
                 return JsonResponse(staff_data(existing))
-            SePayIntent.objects.filter(booking_id=booking_id,state='pending').update(state='expired')
-            intent=SePayIntent.objects.create(owner=request.user,booking_id=booking_id,booking_code=row['bookingCode'],booking_version=row.get('counterVersion',1),booking_fingerprint=booking_fingerprint(row),code='STP'+str(uuid.uuid4().int%10**18).zfill(18),amount=due,bank_code=settings.SEPAY_BANK_CODE,gateway=settings.SEPAY_GATEWAY,account_number=settings.SEPAY_ACCOUNT_NUMBER,account_name=settings.SEPAY_ACCOUNT_NAME,mode=settings.SEPAY_MODE,expires_at=timezone.now()+timedelta(seconds=settings.SEPAY_TTL_SECONDS))
-            row.update(paymentMethod='bank_transfer',sepayIntentId=str(intent.pk))
+            intent=new_counter_intent(row,request.user,due)
             save_workspace(obj,data,request.user,obj.revision,'counter.sepay_intent_create')
         return JsonResponse(staff_data(intent),status=201)
     except (RuntimeError,IntegrityError,OperationalError):return JsonResponse({'error':'Có phiên đang cập nhật. Tải lại booking trước khi tạo QR.'},status=409)
