@@ -8,7 +8,6 @@ def full_access(user): return allowed(user,'workspace.full_access')
 RESOURCES = {
  'partnerTypes':('partner_type','Loại đối tác',{'id':'Mã loại','name':'Tên loại','active':'Đang dùng'}),
  'cashTransactions':('cashbook','Thu chi thủ công',{'id':'Mã','date':'Ngày','kind':'Loại (capital/income/expense)','category':'Nhóm','amount':'Số tiền','note':'Ghi chú'}),
- 'zaloCampaigns':('crm','Chiến dịch Zalo',{'id':'Mã','title':'Tên chiến dịch','body':'Nội dung'}),
  'ticketTypes':('ticket_type','Loại vé',{'id':'Mã','name':'Tên','product':'Sản phẩm','active':'Đang dùng','sortOrder':'Thứ tự'}),
  'agents':('agency','Đại lý',{'id':'Mã','name':'Tên','partnerTypeId':'Loại đối tác','phone':'Điện thoại','email':'Email','note':'Ghi chú','active':'Hoạt động','priceListId':'Bảng giá','zaloLink':'Link Zalo'}),
  'suppliers':('supplier','Nhà cung cấp',{'id':'Mã','name':'Tên','phone':'Điện thoại','active':'Hoạt động'}),

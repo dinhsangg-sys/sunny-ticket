@@ -156,7 +156,6 @@ def operations(request):
                     row.setdefault('cost',0);row.setdefault('payments',[]);row.setdefault('supplierPayments',[])
                     row.setdefault('bookingCode','ST-'+str(uuid.uuid4())[:12].upper())
                     calculate_booking(row)
-                if resource=='zaloCampaigns' and action=='create': row.update(recipients=[],media=[],createdAt=__import__('datetime').date.today().isoformat())
                 if resource=='cashTransactions' and (not row.get('date') or amount(row.get('amount',0))<=0): raise ValueError('Nhập ngày và số tiền dương.')
                 if resource=='costPrices' and row.get('isDefault'):
                     for p in rows:
