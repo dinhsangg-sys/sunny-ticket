@@ -1,0 +1,7 @@
+{% for gift in order.gifts.all %}
+COMPLIMENTARY GIFT — COLLECT AT THE COUNTER
+{{ gift.snapshot.name_en|default:gift.snapshot.name }} · Quantity: {{ gift.quantity }}
+Reference value: {{ gift.snapshot.value }} VND · Complimentary price: 0 VND
+Please present booking reference {{ order.code }} at the Sunny Go counter to collect your gift after payment. E-tickets are delivered separately by email.
+{{ gift.snapshot.pickup_en|default:gift.snapshot.pickup }}
+{% endfor %}

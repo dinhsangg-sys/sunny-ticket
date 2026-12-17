@@ -36,4 +36,5 @@ Sunny Company Limited
 36/147 Le Quy Don, Hoi An Ward, Da Nang City, Vietnam
 booking@sunnygovn.com | +84 932 548 145
 Local heart. Lasting memories.
+{% include 'online/email/gifts.txt' %}
 {% endautoescape %}

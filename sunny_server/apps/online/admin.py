@@ -186,12 +186,20 @@ class ServiceAdmin(WebsiteAdmin):
     change_form_template='admin/online/service/change_form.html'
     inlines=[TicketGroupInline,ServiceClosureInline]
     exclude=['ticket_id']
+    readonly_fields=['gift_link']
+    def gift_link(self,obj):
+        if not obj.pk:return 'Lưu dịch vụ trước để khai báo quà tặng.'
+        promo=GiftPromotion.objects.filter(service=obj).first()
+        url=reverse('admin:online_giftpromotion_change',args=[promo.pk]) if promo else reverse('admin:online_giftpromotion_add')+'?service='+str(obj.pk)
+        return format_html('<a class="button" href="{}">Khuyến mãi & quà tặng →</a>',url)
+    gift_link.short_description='Chương trình quà tặng'
     fieldsets=[
         ('Thông tin dịch vụ',{'fields':['title','slug','summary','image']}),
         ('Bài giới thiệu tiếng Việt',{'fields':['body']}),
         ('Nội dung tiếng Anh',{'fields':['title_en','summary_en','body_en']}),
         ('Thời gian hoạt động',{'fields':['available_from','available_until'],'classes':['service-calendar-fields'],'description':'Áp dụng theo ngày sử dụng, bao gồm cả ngày đầu và ngày cuối. Để trống nếu không giới hạn. Ngày nghỉ bên dưới được ưu tiên khóa.'}),
         ('Hiển thị & giá giới thiệu',{'fields':['published','sort_order','card_price_source','card_price_option']}),
+        ('Khuyến mãi & quà tặng',{'fields':['gift_link']}),
     ]
     class Media:
         css={'all':('css/online_management.css',)}
@@ -282,3 +290,39 @@ class ServiceFAQAdmin(WebsiteAdmin):
     list_display=['question','service','active','updated_at']
     list_filter=['service','active']
     search_fields=['question','question_en','keywords','answer']
+
+
+from .models import GiftPromotion,GiftChoice,OrderGift
+
+class GiftChoiceForm(ImageCheckForm):
+    class Meta:model=GiftChoice;fields='__all__'
+
+class GiftChoiceFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):return
+        if self.instance.enabled and not any(form.cleaned_data.get('active') and form.cleaned_data.get('reference_value') and not form.cleaned_data.get('DELETE') for form in self.forms if form.cleaned_data):raise ValidationError('Chương trình đang áp dụng cần ít nhất 1 quà đang cho phép chọn.')
+
+class GiftChoiceInline(admin.StackedInline):
+    model=GiftChoice
+    form=GiftChoiceForm
+    formset=GiftChoiceFormSet
+    can_delete=False
+    extra=1
+    fields=['name','name_en','image','reference_value','active','sort_order']
+
+@admin.register(GiftPromotion)
+class GiftPromotionAdmin(WebsiteAdmin):
+    list_display=['service','title','minimum_tickets','enabled','starts_on','ends_on']
+    list_filter=['enabled']
+    inlines=[GiftChoiceInline]
+    fields=['service','title','enabled','minimum_tickets',('starts_on','ends_on'),'pickup','pickup_en']
+
+@admin.register(OrderGift)
+class OrderGiftAdmin(WebsiteAdmin):
+    list_display=['order','service','choice','redeemed_at','redeemed_by']
+    list_select_related=['order','service','choice','redeemed_by']
+    readonly_fields=[f.name for f in OrderGift._meta.fields]
+    def has_add_permission(self,request):return False
+    def has_change_permission(self,request,obj=None):return False
+    def has_delete_permission(self,request,obj=None):return False

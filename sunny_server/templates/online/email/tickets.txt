@@ -14,6 +14,7 @@ Total paid: {{ total }} VND
 
 {% if service_names %}We wish you a wonderful and memorable experience at {{ service_names }}.{% else %}We wish you a wonderful and memorable experience.{% endif %}
 
+{% include 'online/email/gifts.txt' %}
 Kind regards,
 Sunny Go Customer Service Team
 Sunny Go Vietnam

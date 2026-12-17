@@ -1,4 +1,5 @@
-import hashlib,json,uuid
+from . import gifts
+import hashlib,json,uuid,re
 from datetime import date,timedelta
 from django.conf import settings
 from django.core import signing
@@ -47,7 +48,7 @@ def ticket_groups(service):
 
 def service_page(request,service):
     options=choices(service);calendar=public_calendar(service)
-    return public_render(request,'online/service.html',{'item':service,'options':options,'ticket_groups':ticket_groups(service),'service_calendar':calendar,'today':calendar['selected'],'first_day':calendar['min'],'last_day':calendar['max'],'show_weather':True})
+    return public_render(request,'online/service.html',{'item':service,'options':options,'ticket_groups':ticket_groups(service),'service_calendar':calendar,'today':calendar['selected'],'first_day':calendar['min'],'last_day':calendar['max'],'show_weather':True,'gift_offer':gifts.public_offer(service)})
 
 @never_cache
 @require_GET
@@ -89,10 +90,18 @@ def add(request,slug):
             cart[key]={'service':service.pk,'option':choice['option'].pk if choice['option'] else None,'date':day.isoformat(),'qty':previous+qty,'selected':True};added+=qty
         if not added:raise ValueError('Chọn ít nhất một vé. / Choose at least one ticket.')
         if len(cart)>20 or sum(row['qty'] for row in cart.values())>100:raise ValueError('Giỏ tối đa 20 dòng và 100 vé. / Cart limit: 20 lines and 100 tickets.')
+        gift_rows=[{'service':service,'qty':sum(r['qty'] for r in cart.values() if r['service']==service.pk)}]
+        posted={gifts_offer['field']:request.POST.get('gift_choice','') for gifts_offer in gifts.offers(gift_rows)}
+        selected=dict(request.session.get(gifts.DIRECT_KEY if direct else gifts.KEY,{}))
+        field='gift_'+str(service.pk)
+        if not posted.get(field) and str(service.pk) in selected:posted[field]=selected[str(service.pk)]
+        # Preserve choices for other services when adding to the regular cart.
+        all_gift_rows=[{'service':Service.objects.get(pk=sid),'qty':sum(r['qty'] for r in cart.values() if r['service']==sid)} for sid in {r['service'] for r in cart.values()}]
+        gifts.remember(request,gifts.offers(all_gift_rows),posted,direct)
         request.session[DIRECT_KEY if direct else CART_KEY]=cart
         return redirect('online-buy-now-checkout' if direct else 'online-cart')
     except (ValueError,KeyError,TypeError) as exc:error=str(exc)
-    return public_render(request,'online/service.html',{'item':service,'options':choices(service),'ticket_groups':ticket_groups(service),'service_calendar':public_calendar(service),'first_day':public_calendar(service)['min'],'today':request.POST.get('visit_date',timezone.localdate().isoformat()),'last_day':(timezone.localdate()+timedelta(days=365)).isoformat(),'show_weather':True,'error':error})
+    return public_render(request,'online/service.html',{'item':service,'options':choices(service),'ticket_groups':ticket_groups(service),'service_calendar':public_calendar(service),'first_day':public_calendar(service)['min'],'today':request.POST.get('visit_date',timezone.localdate().isoformat()),'last_day':(timezone.localdate()+timedelta(days=365)).isoformat(),'show_weather':True,'error':error,'gift_offer':gifts.public_offer(service)})
 
 def resolved(request,selected_only=False,direct=False):
     rows=[]
@@ -113,7 +122,9 @@ def resolved(request,selected_only=False,direct=False):
     return rows
 
 def digest(rows):
-    return hashlib.sha256(json.dumps([{'key':r['key'],'qty':r['qty'],'unit':r.get('unit'),'date':r['date']} for r in rows],sort_keys=True).encode()).hexdigest()
+    gift_signature=gifts.signature(rows)
+    payload=[{'key':r['key'],'qty':r['qty'],'unit':r.get('unit'),'date':r['date']} for r in rows]
+    return hashlib.sha256(json.dumps({'rows':payload,'gifts':gift_signature} if gift_signature else payload,sort_keys=True).encode()).hexdigest()
 
 @never_cache
 @require_http_methods(['GET','POST'])
@@ -129,10 +140,14 @@ def page(request):
                 updated[key]={**row,'qty':qty,'selected':key in request.POST.getlist('selected')}
             if sum(row['qty'] for row in updated.values())>100:raise ValueError('Tối đa 100 vé. / Maximum 100 tickets.')
             request.session[CART_KEY]=updated
+            gifts.remember(request,gifts.offers(resolved(request,True)),request.POST)
             return redirect('online-cart')
         except (ValueError,TypeError) as exc:error=str(exc)
     rows=resolved(request)
-    return public_render(request,'online/cart.html',{'rows':rows,'total':sum(r['total'] for r in rows if r.get('selected',True)),'error':error})
+    gift_rows=gifts.offers(rows)
+    selected=request.session.get(gifts.KEY,{})
+    for offer in gift_rows:offer['selected']=selected.get(str(offer['service'].pk),'') if offer['eligible'] else ''
+    return public_render(request,'online/cart.html',{'gift_offers':gift_rows,'rows':rows,'total':sum(r['total'] for r in rows if r.get('selected',True)),'error':error})
 
 @never_cache
 @require_http_methods(['GET','POST'])
@@ -140,10 +155,16 @@ def checkout(request,direct=False):
     key=session_hash(request)
     rows=resolved(request,True,direct)
     form=CartCheckoutForm(request.POST or None,lang=language(request),initial={'request_id':uuid.uuid4(),'quote_token':signing.dumps(digest(rows),salt='sunny-cart')})
+    gift_rows=gifts.offers(rows)
+    gifts.checkout_fields(form,gift_rows,request,direct)
     if request.method=='POST' and form.is_valid():
         values=form.cleaned_data
         try:
-            fingerprint=hashlib.sha256(json.dumps({k:str(v) for k,v in values.items() if k not in ('request_id','website')},sort_keys=True).encode()).hexdigest()
+            fingerprint_values={k:str(v) for k,v in values.items() if k not in ('request_id','website') and not k.startswith('gift_')}
+            gift_values={k:request.POST[k] for k in request.POST if re.fullmatch(r'gift_[0-9]{1,12}',k)}
+            if len(gift_values)>20 or any(len(v)>20 for v in gift_values.values()):raise ValueError('Lựa chọn quà không hợp lệ. / Invalid gift selection.')
+            if gift_values:fingerprint_values['gift_choices']=gift_values
+            fingerprint=hashlib.sha256(json.dumps(fingerprint_values,sort_keys=True).encode()).hexdigest()
             with transaction.atomic():
                 existing=CartOrder.objects.filter(request_id=values['request_id']).first()
                 if existing:
@@ -159,6 +180,7 @@ def checkout(request,direct=False):
                 for row in rows:
                     service=row['service'];opt=row['option']
                     OnlineOrder.objects.create(cart=order,request_id=uuid.uuid4(),session_hash=key,fingerprint=fingerprint,service=service,option=opt,customer_name=order.customer_name,email=order.email,phone=order.phone,visit_date=row['day'],qty=row['qty'],unit_price=row['unit'],total=row['total'],snapshot={'title':service.title,'title_en':service.title_en,'option':opt.display_title if opt else 'Vé mặc định','option_en':opt.display_title_en if opt else 'Standard ticket','ticket':row['ticket'],'cost':row['cost']})
+                gifts.award(order,gifts.offers(rows,lock=True),values)
                 from .payments import notify_admin
                 transaction.on_commit(lambda key=order.pk:notify_admin(key))
             cart_key=DIRECT_KEY if direct else CART_KEY
@@ -168,7 +190,7 @@ def checkout(request,direct=False):
             return redirect('online-cart-order',key=order.pk)
         except (ValueError,KeyError,TypeError,signing.BadSignature) as exc:form.add_error(None,str(exc))
         except (IntegrityError,OperationalError):form.add_error(None,'Đang xử lý, thử lại cùng yêu cầu. / Processing; retry this request.')
-    return public_render(request,'online/cart_checkout.html',{'direct':direct,'form':form,'rows':rows,'total':sum(r['total'] for r in rows),'available':bool(rows) and not any(r['error'] for r in rows) and order_ready()})
+    return public_render(request,'online/cart_checkout.html',{'gift_offers':gift_rows,'direct':direct,'form':form,'rows':rows,'total':sum(r['total'] for r in rows),'available':bool(rows) and not any(r['error'] for r in rows) and order_ready()})
 
 def customer_order(request,key):return get_object_or_404(CartOrder,pk=key,session_hash=session_hash(request))
 

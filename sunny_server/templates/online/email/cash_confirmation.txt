@@ -26,3 +26,5 @@ Track your booking using the reference and booking email: {{ lookup_url }}
 Contact: info@sunnygovn.com | +84 932 548 145
 
 Sunny Go Vietnam Company Limited
+
+{% include 'online/email/gifts.txt' %}

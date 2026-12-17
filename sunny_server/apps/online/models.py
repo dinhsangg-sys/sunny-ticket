@@ -336,3 +336,56 @@ class ServiceFAQ(models.Model):
         verbose_name='Câu hỏi tư vấn dịch vụ'
         verbose_name_plural='Chat Sunny — Câu hỏi / Từ khóa'
     def __str__(self):return str(self.service)+' — '+self.question
+
+
+class GiftPromotion(models.Model):
+    service=models.OneToOneField(Service,on_delete=models.PROTECT,related_name='gift_promotion',verbose_name='Dịch vụ')
+    title=models.CharField('Tên chương trình',max_length=180,default='Mua vé nhận quà Sunny Go')
+    enabled=models.BooleanField('Đang áp dụng',default=False)
+    minimum_tickets=models.PositiveSmallIntegerField('Số vé tối thiểu',help_text='Cứ đủ số vé này nhận 1 quà. Số quà = phần nguyên của tổng số vé chia mức này; vé lẻ không tính.')
+    starts_on=models.DateField('Áp dụng từ ngày đặt',null=True,blank=True)
+    ends_on=models.DateField('Đến ngày đặt',null=True,blank=True)
+    pickup=models.TextField('Địa chỉ quầy và hướng dẫn nhận quà',max_length=1500)
+    pickup_en=models.TextField('Hướng dẫn nhận quà tiếng Anh',max_length=1500,blank=True)
+    class Meta:
+        verbose_name='Khuyến mãi & quà tặng'
+        verbose_name_plural='Khuyến mãi & quà tặng'
+    def clean(self):
+        if self.pk and GiftPromotion.objects.filter(pk=self.pk).exclude(service_id=self.service_id).exists() and OrderGift.objects.filter(choice__promotion_id=self.pk).exists():raise ValidationError({'service':'Chương trình đã có booking nhận quà; không chuyển sang dịch vụ khác.'})
+        if not self.minimum_tickets or not 1<=self.minimum_tickets<=100:raise ValidationError({'minimum_tickets':'Nhập từ 1 đến 100 vé.'})
+        if self.starts_on and self.ends_on and self.ends_on<self.starts_on:raise ValidationError({'ends_on':'Ngày kết thúc phải từ ngày bắt đầu.'})
+        if not self.pickup.strip():raise ValidationError({'pickup':'Nhập địa chỉ quầy và hướng dẫn nhận quà.'})
+    def __str__(self):return str(self.service)+' — '+self.title
+
+
+class GiftChoice(models.Model):
+    promotion=models.ForeignKey(GiftPromotion,on_delete=models.PROTECT,related_name='choices',verbose_name='Chương trình')
+    name=models.CharField('Tên quà',max_length=180)
+    name_en=models.CharField('Tên quà tiếng Anh',max_length=180,blank=True)
+    image=models.ImageField('Ảnh quà',upload_to='online/gifts/',blank=True)
+    reference_value=models.PositiveBigIntegerField('Giá trị tham khảo (đ)',help_text='Giá thực tế để khách tham khảo; khách nhận miễn phí 0 đ.')
+    active=models.BooleanField('Cho phép chọn',default=True)
+    sort_order=models.PositiveSmallIntegerField('Thứ tự',default=0)
+    class Meta:
+        ordering=['sort_order','pk']
+        verbose_name='Lựa chọn quà tặng'
+        verbose_name_plural='Các loại quà để khách lựa chọn'
+    def clean(self):
+        if not self.reference_value or self.reference_value>100000000:raise ValidationError({'reference_value':'Giá trị từ 1 đến 100.000.000 đ.'})
+    def __str__(self):return self.name
+
+
+class OrderGift(models.Model):
+    quantity=models.PositiveSmallIntegerField('Số quà được nhận')
+    order=models.ForeignKey(CartOrder,on_delete=models.PROTECT,related_name='gifts',verbose_name='Booking')
+    service=models.ForeignKey(Service,on_delete=models.PROTECT,verbose_name='Dịch vụ')
+    choice=models.ForeignKey(GiftChoice,on_delete=models.PROTECT,verbose_name='Quà')
+    snapshot=models.JSONField(default=dict)
+    redeemed_at=models.DateTimeField('Giao quà lúc',null=True,blank=True)
+    redeemed_by=models.ForeignKey('accounts.User',on_delete=models.PROTECT,null=True,blank=True,related_name='+',verbose_name='Nhân viên giao quà')
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=['order','service'],name='online_one_gift_per_service_order')]
+        permissions=[('redeem_gifts','Tra cứu booking và xác nhận giao quà tặng')]
+        verbose_name='Quà của booking'
+        verbose_name_plural='Quà của booking / Lịch sử giao quà'
+    def __str__(self):return self.order.code+' — '+str(self.snapshot.get('name',''))

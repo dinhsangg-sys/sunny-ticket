@@ -14,6 +14,7 @@ Track your booking: {{ lookup_url }}
 
 Should you require further information or assistance, please contact us via WhatsApp or Zalo at +84 932 548 145.
 
+{% include 'online/email/gifts.txt' %}
 Kind regards,
 Sunny Go Customer Service Team
 Sunny Go Vietnam
