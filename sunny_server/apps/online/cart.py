@@ -109,7 +109,7 @@ def resolved(request,selected_only=False,direct=False):
         if selected_only and not row.get('selected',True):continue
         result={'key':key,**row,'error':''}
         service=Service.objects.filter(pk=row['service'],published=True).first()
-        option=ServiceOption.objects.filter(pk=row['option'],service=service,active=True).first() if row.get('option') else None
+        option=ServiceOption.objects.filter(pk=row['option'],service=service,active=True).select_related('group').first() if row.get('option') else None
         result.update(service=service,option=option)
         try:
             if not service or (row.get('option') and not option):raise ValueError('Dịch vụ/loại vé ngừng bán. / Service or ticket unavailable.')
@@ -117,6 +117,11 @@ def resolved(request,selected_only=False,direct=False):
             result.update(day=day,unit=unit,total=unit*row['qty'],ticket=ticket,cost=cost)
             result['title']=(service.title_en or service.title) if language(request)=='en' else service.title
             result['option_title']=(option.display_title_en if language(request)=='en' else option.display_title) if option else ('Standard ticket' if language(request)=='en' else 'Vé mặc định')
+            english=language(request)=='en'
+            group=((option.group.name_en or option.group.name) if english else option.group.name) if option and option.group_id else ((option.group_name_en or option.group_name) if english else option.group_name) if option else ''
+            result['ticket_class']=group or result['option_title']
+            result['ticket_audience']=({'adult':'Adult','child':'Child','senior':'Senior'}.get(option.audience,'—') if english else option.get_audience_display() or '—') if option else ('Standard ticket' if english else 'Vé mặc định')
+
         except (ValueError,KeyError,TypeError) as exc:result.update(error=str(exc),total=0,title=service.title if service else 'Unavailable',option_title='')
         rows.append(result)
     return rows
