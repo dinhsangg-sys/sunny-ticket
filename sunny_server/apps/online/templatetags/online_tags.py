@@ -14,3 +14,18 @@ register.filter("service_body",render_body)
 
 from ..presentation import english_ticket_label
 register.filter("english_ticket_label",english_ticket_label)
+
+
+@register.filter
+def gift_instruction_rows(value):
+    import re
+    text = re.sub(r"\s*([📍🗺☎📞])", r"\n\1", str(value or ""))
+    rows = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        lower = line.lower()
+        icon = '📍' if 'address' in lower or 'địa chỉ' in lower or '📍' in line else '🗺' if 'maps' in lower or 'bản đồ' in lower or '🗺' in line else '☎' if any(word in lower for word in ('hotline', 'whatsapp', 'zalo', '☎', '📞')) else '✦'
+        rows.append({'icon': icon, 'text': re.sub(r'^[📍🗺☎📞]\uFE0F?\s*', '', line)})
+    return rows

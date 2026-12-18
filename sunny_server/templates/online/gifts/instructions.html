@@ -1,0 +1,1 @@
+{% load online_tags %}<section class="gift-pickup"><h3>{% ot 'Hướng dẫn nhận quà' 'How to collect your gift' %}</h3>{% for row in instructions|gift_instruction_rows %}<div class="gift-instruction"><span class="gift-instruction-icon" aria-hidden="true">{{ row.icon }}</span><p>{{ row.text }}</p></div>{% endfor %}</section>
