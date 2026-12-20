@@ -30,6 +30,12 @@ def clean_points(raw):
         point={'id':identity,'number':number,'x':round(x,4),'y':round(y,4),'title':title,'description':str(item.get('description',''))[:10000],'titleEn':str(item.get('titleEn',''))[:200],'descriptionEn':str(item.get('descriptionEn',''))[:10000]}
         image=item.get('imageSrc','')
         if isinstance(image,str) and IMAGE.fullmatch(image):point['imageSrc']=image
+        images=item.get('images')
+        if isinstance(images,list):
+            images=list(dict.fromkeys(src for src in images[:10] if isinstance(src,str) and IMAGE.fullmatch(src)))
+            point['images']=images
+            point.pop('imageSrc',None)
+            if images:point['imageSrc']=images[0]
         source=item.get('mediaSrc','');kind=item.get('mediaKind','')
         if isinstance(source,str) and MEDIA.fullmatch(source) and ((kind=='video' and source.endswith('/mp4/')) or (kind=='audio' and not source.endswith('/mp4/'))):
             point.update(mediaSrc=source,mediaKind=kind)

@@ -9,6 +9,7 @@
   const figure=document.createElement('figure');figure.dataset.mapPoint='1';
   figure.dataset.title=point.title||'';figure.dataset.titleEn=point.titleEn||'';figure.dataset.description=point.description||'';figure.dataset.descriptionEn=point.descriptionEn||'';
   if(imagePath(point.imageSrc)){const image=document.createElement('img');image.src=point.imageSrc;image.alt=(en()&&point.titleEn)||point.title||'';figure.append(image)}
+  figure.dataset.areaImages=JSON.stringify(Array.isArray(point.images)?point.images.filter(imagePath).slice(0,10):imagePath(point.imageSrc)?[point.imageSrc]:[]);
   figure.dataset.mediaKind=point.mediaKind||'';figure.dataset.mediaSrc=point.mediaSrc||'';
   document.dispatchEvent(new CustomEvent('sunny:open-popup',{detail:{figure,opener}}));
  }

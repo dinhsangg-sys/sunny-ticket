@@ -36,3 +36,17 @@ class MapContentTests(SimpleTestCase):
         self.assertNotIn('VinWonders',localized(one,'en').body)
         self.assertEqual(localized(two,'en').body,'Separate English article')
         self.assertIn('Ký Ức',localized(one,'vi').body)
+
+    def test_gallery_preserves_order_and_legacy_image(self):
+        a='/online/inline-images/'+'a'*32+'/'
+        b='/online/inline-images/'+'b'*32+'/'
+        point=clean_points(json.dumps([self.point(imageSrc=a,images=[b,a,b,'https://bad.test/x','javascript:bad()'])]))[0]
+        self.assertEqual(point['images'],[b,a])
+        self.assertEqual(point['imageSrc'],b)
+        self.assertEqual(clean_points(json.dumps([self.point(imageSrc=a)]))[0]['imageSrc'],a)
+        cleared=clean_points(json.dumps([self.point(imageSrc=a,images=[])]))[0]
+        self.assertNotIn('imageSrc',cleared)
+        many=['/online/inline-images/'+format(i,'032x')+'/' for i in range(15)]
+        self.assertEqual(len(clean_points(json.dumps([self.point(images=many)]))[0]['images']),10)
+        html=self.figure([self.point(images=[b,a])])
+        self.assertEqual(sanitize(sanitize(html)),sanitize(html))
