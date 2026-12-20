@@ -45,7 +45,17 @@ class ServiceForm(ImageCheckForm):
         self.fields['card_price_option'].help_text='Chọn chế độ ở trên; lưu dịch vụ và tạo lựa chọn/giá online trước, rồi quay lại chọn loại vé giới thiệu.'
 
 class ArticleForm(ImageCheckForm):
-    class Meta:model=Article;fields='__all__'
+    class Meta:
+        model=Article
+        fields='__all__'
+        widgets={'body':RichTextWidget(),'body_en':RichTextWidget()}
+    def clean_body(self):
+        value=self.cleaned_data['body']
+        return MARKER+sanitize(value[len(MARKER):]) if value.startswith(MARKER) else value
+    def clean_body_en(self):
+        value=self.cleaned_data.get('body_en','')
+        return MARKER+sanitize(value[len(MARKER):]) if value.startswith(MARKER) else value
+
 class WeekdayWidget(forms.CheckboxSelectMultiple):
     template_name='online/widgets/weekdays.html'
     class Media:

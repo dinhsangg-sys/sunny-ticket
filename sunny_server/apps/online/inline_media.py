@@ -11,8 +11,8 @@ LIMITS={'video':50*1024*1024,'audio':20*1024*1024}
 
 @require_POST
 def upload(request):
-    if not request.user.has_perm('online.add_service') and not request.user.has_perm('online.change_service'):
-        return JsonResponse({'error':'Không có quyền soạn dịch vụ.'},status=403)
+    if not any(request.user.has_perm('online.'+permission) for permission in ('add_service','change_service','add_article','change_article')):
+        return JsonResponse({'error':'Không có quyền soạn nội dung.'},status=403)
     media=request.FILES.get('media');kind=request.POST.get('kind','')
     if kind not in LIMITS or not media or not 0<media.size<=LIMITS[kind]:
         return JsonResponse({'error':'Video MP4 tối đa 50 MB; âm thanh MP3/M4A/WAV tối đa 20 MB.'},status=400)
