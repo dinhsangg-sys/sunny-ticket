@@ -33,3 +33,5 @@ body{background:#fbf7ef;color:#173e32}.site-header{border-color:#d9ddcd}.hero{ga
 
 /* Compact booking guide on the home page. */
 .story-band.wrap{padding:28px 32px}.story-band>.eyebrow{margin-bottom:10px}.story-band>h2{font-size:30px;line-height:1.25;margin:0}.story-band>h2 br{display:none}.story-band>h2 em:before{content:" "}.story-band .steps{margin-top:20px;gap:24px}.story-band .steps b{font-size:20px}.story-band .steps h3{font-size:17px;line-height:1.35;margin:4px 0 6px}.story-band .steps p{font-size:13px;line-height:1.55;margin:0}@media(max-width:640px){.story-band.wrap{padding:20px}.story-band>h2{font-size:24px}.story-band .steps{gap:14px;margin-top:16px}.story-band .steps>div{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:8px}.story-band .steps b{grid-row:1/3;font-size:18px}.story-band .steps h3{margin:0 0 3px;font-size:16px}.story-band .steps p{grid-column:2}}
+
+.detail>.intro{width:100%;max-width:none;white-space:normal;word-break:normal;overflow-wrap:break-word;text-wrap:wrap}

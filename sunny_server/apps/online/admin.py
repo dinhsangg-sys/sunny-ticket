@@ -48,7 +48,7 @@ class ArticleForm(ImageCheckForm):
     class Meta:
         model=Article
         fields='__all__'
-        widgets={'body':RichTextWidget(),'body_en':RichTextWidget()}
+        widgets={'body':RichTextWidget(),'body_en':RichTextWidget(),'summary':forms.Textarea(attrs={'rows':3,'cols':80,'style':'width:100%;box-sizing:border-box;','maxlength':400}),'summary_en':forms.Textarea(attrs={'rows':3,'cols':80,'style':'width:100%;box-sizing:border-box;','maxlength':400})}
     def clean_body(self):
         value=self.cleaned_data['body']
         return MARKER+sanitize(value[len(MARKER):]) if value.startswith(MARKER) else value
