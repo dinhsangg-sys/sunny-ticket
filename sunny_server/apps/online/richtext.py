@@ -46,8 +46,8 @@ def render_body(value):
 class RichTextWidget(forms.Textarea):
     template_name='online/widgets/richtext.html'
     class Media:
-        css={'all':('/static/css/service_editor.css?v=1.30.0','/static/css/image_details.css?v=1.40.5','/static/css/interactive_map.css?v=1.40.5')}
-        js=('/static/js/service_editor.js?v=1.30.0','/static/js/image_details.js?v=1.40.5','/static/js/map_viewer.js?v=1.40.5','/static/js/map_editor.js?v=1.40.5')
+        css={'all':('/static/css/service_editor.css?v=1.30.0','/static/css/image_details.css?v=1.40.5','/static/css/interactive_map.css?v=1.40.6')}
+        js=('/static/js/service_editor.js?v=1.30.0','/static/js/image_details.js?v=1.40.6','/static/js/map_viewer.js?v=1.40.5','/static/js/map_editor.js?v=1.40.5')
     def get_context(self,name,value,attrs):
         context=super().get_context(name,value,attrs)
         context['widget']['rendered']=render_body(value)

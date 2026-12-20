@@ -26,11 +26,11 @@
   const hasGallery=areaGallery(figure,title);
   if(kind){
    if(kind==='audio'&&image&&!hasGallery){const poster=image.cloneNode(true);poster.className='sunny-image-large';media.append(poster)}
-   const player=document.createElement(kind);player.controls=true;player.preload='none';player.setAttribute('aria-label',title);player.className='sunny-popup-player';
+   const player=document.createElement(kind);player.controls=true;player.setAttribute('controlsList','nodownload');player.addEventListener('contextmenu',event=>event.preventDefault());player.preload='none';player.setAttribute('aria-label',title);player.className='sunny-popup-player';
    if(kind==='video'){player.playsInline=true;player.setAttribute('playsinline','');if(image)player.poster=image.src}
    player.src=figure.dataset.mediaSrc;
-   const note=document.createElement('p');note.className='sunny-player-message';note.setAttribute('role','status');player.addEventListener('error',()=>{note.textContent=english()?'Cannot play this file. You can download it below.':'Chưa phát được tệp này. Anh/chị có thể tải tệp bên dưới.'});
-   const download=document.createElement('a');download.href=figure.dataset.mediaSrc;download.download='';download.className='sunny-media-download';download.textContent=english()?'Download file ↗':'Tải tệp ↗';media.append(player,note,download);
+   const note=document.createElement('p');note.className='sunny-player-message';note.setAttribute('role','status');player.addEventListener('error',()=>{note.textContent=english()?'This media could not be played. Please try again later.':'Chưa phát được nội dung này. Vui lòng thử lại sau.'});
+   media.append(player,note);
   }else if(image&&!hasGallery){const large=image.cloneNode(true);large.className='sunny-image-large';large.alt=title;media.append(large)}
   oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();dialog.scrollTop=0;description.scrollTop=0;
  }
