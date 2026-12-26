@@ -78,7 +78,7 @@ def booking_tickets(request,booking_id):
         batches=CounterTicketBatch.objects.filter(booking_id=booking_id).order_by('-created_at')
         if not request.user.is_superuser:batches=batches.filter(owner=request.user)
         template_data=Workspace.objects.filter(pk=1).values_list('data',flat=True).first() or {}
-        return JsonResponse({'booking':{'code':booking['bookingCode'],'qty':booking['qty'],'email':booking.get('customerEmail',''),'paymentPending':payment_pending(booking)},'canConfirmPayment':permitted(request.user,'create'),'canImport':permitted(request.user,'create'),'hasIssued':needs_replacement(booking),'canReplace':permitted(request.user,'replace_tickets'),'batches':[public_batch(b,booking,template_data) for b in batches]})
+        return JsonResponse({'booking':{'code':booking['bookingCode'],'qty':booking['qty'],'email':booking.get('customerEmail',''),'paymentPending':payment_pending(booking)},'canConfirmPayment':permitted(request.user,'create') and not booking.get('counterSaleBank'),'canImport':permitted(request.user,'create'),'hasIssued':needs_replacement(booking),'canReplace':permitted(request.user,'replace_tickets'),'batches':[public_batch(b,booking,template_data) for b in batches]})
     replacing=request.POST.get('replace')=='1'
     if needs_replacement(booking) and not permitted(request.user,'replace_tickets'):
         return JsonResponse({'error':'Chưa được cấp quyền thay bộ vé (counter.replace_tickets). Liên hệ quản trị cấp quyền để cập nhật file và tạo lại vé.'},status=403)

@@ -37,7 +37,7 @@ def default_cost(data,ticket_id,day):
     return top[0]
 
 def public_booking(row):
-    fields=('id','bookingCode','date','ticketId','ticketType','product','qty','sellPrice','revenue','hasVat','note','agent','createdAt','customerEmail','counterVersion','sepayIntentId')
+    fields=('id','bookingCode','date','ticketId','ticketType','product','qty','sellPrice','revenue','hasVat','note','agent','createdAt','customerEmail','counterVersion','sepayIntentId','counterSaleId','counterSaleLines','counterSaleTotal','counterSaleBank')
     result={key:row.get(key) for key in fields}
     paid=sum(amount(p['amount']) for p in row.get('payments',[]))
     result.update(paid=float(paid),balance=float(amount(row.get('revenue',0))-paid),paymentRevision=row.get('counterPaymentRevision',0))
@@ -64,7 +64,7 @@ def counter_api(request):
             return _counter_api(request)
     except OperationalError:return JsonResponse({'error':'Đang có giao dịch khác lưu. Thử lại cùng lần lưu.'},status=409)
 
-def _counter_api(request):
+def _counter_api(request,payload=None,card_fee_override=None):
     user=request.user
     if not permitted(user,'view') or request.method=='POST' and not permitted(user,'create'):
         return JsonResponse({'error':'Chưa được cấp quyền thao tác tại quầy.'},status=403)
@@ -91,7 +91,10 @@ def _counter_api(request):
         from .booking_cancellation import can_cancel
         return JsonResponse({'sepayEnabled':ready(),'today':day,'seller':user.get_username(),'canCancelPaid':can_cancel(user),'canCreate':permitted(user,'create'),'canConfirmPayment':permitted(user,'create'),'canChange':permitted(user,'change'),'canReplace':permitted(user,'replace_tickets'),'canReport':permitted(user,'report'),'tickets':tickets,'bookings':own[:100]})
     try:
-        body=json.loads(request.body)
+        body=json.loads(request.body) if payload is None else payload
+        if isinstance(body,dict) and 'lines' in body:
+            from .counter_sales import create_sale
+            return create_sale(request,body)
         fields={'requestId','ticketId','qty','sellPrice','hasVat','note','customerEmail','paymentMethod','checkout','cardScheme','cardOrigin'}
         if not isinstance(body,dict) or set(body)-fields: raise ValueError('Không được thay ngày, người bán, giá vốn hoặc các trường ngoài biểu mẫu quầy.')
         email=body.get('customerEmail','').strip()
@@ -135,7 +138,7 @@ def _counter_api(request):
                 total=amount(row['revenue']);now=timezone.now().isoformat();fee=None
                 if method=='card':
                     from .card_fees import quote_fee
-                    fee=quote_fee(body.get('cardScheme'),body.get('cardOrigin'),total)
+                    fee=card_fee_override if card_fee_override is not None else quote_fee(body.get('cardScheme'),body.get('cardOrigin'),total)
                 if total>0:row['payments'].append({'id':str(uuid.uuid4()),'date':day,'amount':float(total),'method':method,'note':'Đã thu đủ trước khi tạo booking — '+user.get_username(),'createdBy':user.pk,'createdAt':now,**({'cardFee':fee} if fee else {})})
                 row.update(status='completed',counterPaymentConfirmedAt=now,counterPaymentConfirmedBy=user.get_username())
                 calculate_booking(row)

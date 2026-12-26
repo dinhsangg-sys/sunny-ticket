@@ -37,7 +37,8 @@ def ready():
     return bool(settings.SEPAY_ENABLED and settings.SEPAY_MODE in ('test','live') and len(settings.SEPAY_WEBHOOK_SECRET)>=32 and re.fullmatch(r'[A-Za-z0-9_-]{2,64}',settings.SEPAY_BANK_CODE) and re.fullmatch(r'[A-Za-z0-9]{4,64}',settings.SEPAY_ACCOUNT_NUMBER) and settings.SEPAY_GATEWAY and settings.SEPAY_ACCOUNT_NAME and 60<=settings.SEPAY_TTL_SECONDS<=3600)
 
 def active_intent(booking):
-    return SePayIntent.objects.filter(booking_id=booking['id'],state='pending',expires_at__gt=timezone.now()).first()
+    query=SePayIntent.objects.filter(state='pending',expires_at__gt=timezone.now())
+    return query.filter(pk=booking['sepayIntentId']).first() if booking.get('counterSaleBank') and booking.get('sepayIntentId') else query.filter(booking_id=booking['id']).first()
 
 def intent_state(intent):
     return 'expired' if intent.state=='pending' and timezone.now()>intent.expires_at else intent.state
@@ -69,11 +70,12 @@ def staff_data(intent):
     return {'id':str(intent.pk),**customer_data(intent),'displayUrl':'/pay/sepay/#'+token if token else None}
 
 
-def new_counter_intent(row,user,due):
+def new_counter_intent(row,user,due,data=None):
     if not ready():raise ValueError('SePay chưa sẵn sàng. Liên hệ quản trị cấu hình trước khi tạo booking chuyển khoản.')
     if due<=0 or due!=due.to_integral_value():raise ValueError('Số tiền chuyển khoản phải là số nguyên dương.')
+    from .counter_sales import sale_fingerprint
     SePayIntent.objects.filter(booking_id=row['id'],state='pending').update(state='expired')
-    intent=SePayIntent.objects.create(owner=user,booking_id=row['id'],booking_code=row['bookingCode'],booking_version=row.get('counterVersion',1),booking_fingerprint=booking_fingerprint(row),code='STP'+str(uuid.uuid4().int%10**18).zfill(18),amount=due,bank_code=settings.SEPAY_BANK_CODE,gateway=settings.SEPAY_GATEWAY,account_number=settings.SEPAY_ACCOUNT_NUMBER,account_name=settings.SEPAY_ACCOUNT_NAME,mode=settings.SEPAY_MODE,expires_at=timezone.now()+timedelta(seconds=settings.SEPAY_TTL_SECONDS))
+    intent=SePayIntent.objects.create(owner=user,booking_id=row['id'],booking_code=row['bookingCode'],booking_version=row.get('counterVersion',1),booking_fingerprint=sale_fingerprint(data,row) if data is not None else booking_fingerprint(row),code='STP'+str(uuid.uuid4().int%10**18).zfill(18),amount=due,bank_code=settings.SEPAY_BANK_CODE,gateway=settings.SEPAY_GATEWAY,account_number=settings.SEPAY_ACCOUNT_NUMBER,account_name=settings.SEPAY_ACCOUNT_NAME,mode=settings.SEPAY_MODE,expires_at=timezone.now()+timedelta(seconds=settings.SEPAY_TTL_SECONDS))
     row.update(paymentMethod='bank_transfer',sepayIntentId=str(intent.pk))
     return intent
 
@@ -88,14 +90,17 @@ def create_intent(request,booking_id):
         with transaction.atomic():
             Workspace.objects.filter(pk=1).update(updated_at=timezone.now())
             obj=Workspace.objects.get(pk=1);data=copy.deepcopy(obj.data);row=own_booking(data,request.user,booking_id)
-            if not payment_pending(row):raise ValueError('Booking không ở trạng thái chờ thanh toán.')
-            due=amount(row['revenue'])-sum(amount(p['amount']) for p in row.get('payments',[]))
+            from .counter_sales import sale_rows,sale_fingerprint
+            rows=sale_rows(data,row) if row.get('counterSaleBank') else [row];row=rows[0]
+            if any(not payment_pending(item) for item in rows):raise ValueError('Booking không ở trạng thái chờ thanh toán.')
+            due=sum(amount(item['revenue'])-sum(amount(p['amount']) for p in item.get('payments',[])) for item in rows)
             if due<=0 or due!=due.to_integral_value():raise ValueError('Số tiền chuyển khoản phải là số nguyên dương.')
             existing=active_intent(row)
             if existing:
-                if existing.amount!=due or existing.booking_version!=row.get('counterVersion',1) or existing.booking_fingerprint!=booking_fingerprint(row):raise ValueError('Booking đã đổi. Hủy phiên QR cũ trước khi tạo lại.')
+                if existing.amount!=due or existing.booking_version!=row.get('counterVersion',1) or existing.booking_fingerprint!=sale_fingerprint(data,row):raise ValueError('Booking đã đổi. Hủy phiên QR cũ trước khi tạo lại.')
                 return JsonResponse(staff_data(existing))
-            intent=new_counter_intent(row,request.user,due)
+            intent=new_counter_intent(row,request.user,due,data=data)
+            for item in rows:item['sepayIntentId']=str(intent.pk)
             save_workspace(obj,data,request.user,obj.revision,'counter.sepay_intent_create')
         return JsonResponse(staff_data(intent),status=201)
     except (RuntimeError,IntegrityError,OperationalError):return JsonResponse({'error':'Có phiên đang cập nhật. Tải lại booking trước khi tạo QR.'},status=409)
@@ -119,7 +124,9 @@ def staff_intent(request,intent_id):
             intent=SePayIntent.objects.select_for_update().get(pk=intent.pk)
             if intent.state=='paid':raise ValueError('Đã nhận thanh toán. Không hủy phiên đã thu tiền.')
             intent.state='cancelled';intent.save(update_fields=['state'])
-            if row.get('sepayIntentId')==str(intent.pk):row['sepayIntentId']=None
+            from .counter_sales import sale_rows
+            for item in (sale_rows(data,row) if row.get('counterSaleBank') else [row]):
+                if item.get('sepayIntentId')==str(intent.pk):item['sepayIntentId']=None
             save_workspace(obj,data,request.user,obj.revision,'counter.sepay_intent_cancel')
         return JsonResponse(staff_data(intent))
     except (RuntimeError,OperationalError):return JsonResponse({'error':'Dữ liệu đã đổi; mở lại để kiểm tra.'},status=409)
@@ -190,20 +197,26 @@ def webhook(request):
             elif intent:
                 obj=Workspace.objects.get(pk=1);data=copy.deepcopy(obj.data)
                 row=next((b for b in data.get('bookings',[]) if b.get('id')==intent.booking_id and b.get('source')=='counter'),None)
+                from .counter_sales import sale_rows,sale_fingerprint
+                try:rows=(sale_rows(data,row) if row.get('counterSaleBank') else [row]) if row else [];fingerprint=sale_fingerprint(data,row) if row else ''
+                except (ValueError,KeyError,TypeError):rows=[];fingerprint=''
                 if intent.mode!=settings.SEPAY_MODE:reason='Môi trường thanh toán đã đổi; cần đối soát.'
                 elif bank_key(gateway)!=bank_key(intent.gateway) or account!=intent.account_number:reason='Sai ngân hàng hoặc tài khoản nhận.'
                 elif value!=intent.amount or value!=value.to_integral_value():reason='Số tiền thiếu/thừa hoặc không hợp lệ.'
                 elif intent.state not in ('pending','expired'):reason='Phiên QR đã hủy hoặc đã thanh toán.'
                 elif not transaction_at or transaction_at<intent.created_at-timedelta(seconds=60) or transaction_at>intent.expires_at:reason='Giao dịch ngoài thời gian phiên; cần đối soát.'
-                elif not row or row.get('counterVersion',1)!=intent.booking_version or row.get('sepayIntentId')!=str(intent.pk) or booking_fingerprint(row)!=intent.booking_fingerprint:reason='Booking hoặc phiên QR đã thay đổi.'
-                elif not payment_pending(row):reason='Booking đã ghi nhận thanh toán bằng cách khác.'
-                elif amount(row['revenue'])-sum(amount(p['amount']) for p in row.get('payments',[]))!=value:reason='Công nợ booking đã đổi.'
+                elif not row or row.get('counterVersion',1)!=intent.booking_version or row.get('sepayIntentId')!=str(intent.pk) or fingerprint!=intent.booking_fingerprint or not rows or any(item.get('sepayIntentId')!=str(intent.pk) for item in rows):reason='Booking hoặc phiên QR đã thay đổi.'
+                elif any(not payment_pending(item) for item in rows):reason='Booking đã ghi nhận thanh toán bằng cách khác.'
+                elif sum(amount(item['revenue'])-sum(amount(p['amount']) for p in item.get('payments',[])) for item in rows)!=value:reason='Công nợ booking đã đổi.'
                 else:
-                    before=public_booking(row);old=copy.deepcopy(row.get('payments',[]));now=timezone.now().isoformat();actor='SePay (TEST)' if intent.mode=='test' else 'SePay'
-                    row.setdefault('payments',[]).append({'id':'SEPAY-'+transaction_id,'date':timezone.localtime(transaction_at).date().isoformat(),'amount':float(value),'method':'bank_transfer','provider':'sepay_test' if intent.mode=='test' else 'sepay','providerTransactionId':transaction_id,'referenceCode':reference,'note':actor+' xác nhận chuyển khoản '+intent.code,'createdAt':now,'createdBy':None})
-                    row.update(status='completed',paymentMethod='bank_transfer',counterPaymentConfirmedAt=now,counterPaymentConfirmedBy=actor)
-                    calculate_booking(row)
-                    row.setdefault('counterHistory',[]).append({'action':'payment_confirm','at':now,'by':actor,'before':before,'after':public_booking(row),'paymentAdjustment':float(value),'paymentsBefore':old,'paymentsAfter':copy.deepcopy(row['payments'])})
+                    now=timezone.now().isoformat();actor='SePay (TEST)' if intent.mode=='test' else 'SePay'
+                    for item in rows:
+                        row=item;part=amount(row['revenue'])-sum(amount(p['amount']) for p in row.get('payments',[]))
+                        before=public_booking(row);old=copy.deepcopy(row.get('payments',[]))
+                        row.setdefault('payments',[]).append({'id':'SEPAY-'+transaction_id+('-'+row['id'] if len(rows)>1 else ''),'date':timezone.localtime(transaction_at).date().isoformat(),'amount':float(part),'method':'bank_transfer','provider':'sepay_test' if intent.mode=='test' else 'sepay','providerTransactionId':transaction_id,'referenceCode':reference,'note':actor+' xác nhận chuyển khoản '+intent.code,'createdAt':now,'createdBy':None})
+                        row.update(status='completed',paymentMethod='bank_transfer',counterPaymentConfirmedAt=now,counterPaymentConfirmedBy=actor)
+                        calculate_booking(row)
+                        row.setdefault('counterHistory',[]).append({'action':'payment_confirm','at':now,'by':actor,'before':before,'after':public_booking(row),'paymentAdjustment':float(part),'paymentsBefore':old,'paymentsAfter':copy.deepcopy(row['payments'])})
                     save_workspace(obj,data,None,obj.revision,'counter.sepay_payment')
                     intent.state='paid';intent.paid_at=timezone.now();intent.save(update_fields=['state','paid_at'])
                     event.state='applied';reason='Đã ghi nhận đủ tiền cho booking.'

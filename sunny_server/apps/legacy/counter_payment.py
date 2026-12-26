@@ -32,6 +32,7 @@ def _confirm_payment(request,booking_id):
     try:
         body=json.loads(request.body)
         if not isinstance(body,dict) or set(body)-{'version','paymentMethod','confirmed','paymentRevision','cardFeeQuote'} or body.get('confirmed') is not True:raise ValueError('Cần xác nhận đã nhận tiền thực tế.')
+        if row.get('counterSaleBank') and payment_pending(row):raise ValueError('Giao dịch nhiều loại vé dùng một QR chung. Chờ SePay xác nhận cho toàn bộ giao dịch.')
         revision=body.get('paymentRevision',0)
         if type(revision) is not int or revision!=row.get('counterPaymentRevision',0):return JsonResponse({'error':'Trạng thái thu tiền đã đổi. Mở lại booking trước khi xác nhận.'},status=409)
         method=body.get('paymentMethod',row.get('paymentMethod','cash'))
