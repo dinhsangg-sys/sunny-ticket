@@ -125,7 +125,7 @@ def _counter_api(request,payload=None,card_fee_override=None):
         ticket=tickets[0];cost=default_cost(data,ticket_id,day)
         prefix='ST-'+day.replace('-','')+'-'
         numbers=[int(str(b.get('bookingCode'))[len(prefix):]) for b in list(data.get('bookings',[]))+data.get('cancelledBookingCodes',[]) if str(b.get('bookingCode','')).startswith(prefix) and str(b.get('bookingCode'))[len(prefix):].isdigit()]
-        row={'id':'COUNTER-'+str(uuid.uuid4()),'bookingCode':prefix+str(max(numbers,default=0)+1).zfill(3),'date':day,'createdAt':timezone.now().isoformat(),
+        row={'id':'COUNTER-'+str(uuid.uuid4()),'bookingCode':prefix+str(max(max(numbers,default=0),int(data.get('bookingNumberHighWater',{}).get(day.replace('-',''),0)))+1).zfill(3),'date':day,'createdAt':timezone.now().isoformat(),
              'source':'counter','counterSellerId':user.pk,'counterRequestId':request_id,'counterRequestHash':fingerprint,
              'customerType':'retail','agent':user.get_username(),'customerName':user.get_username(),'ticketId':ticket_id,'ticketType':ticket.get('name',''),'product':ticket.get('product',''),
              'qty':int(qty),'sellPrice':float(price),'buyPrice':float(amount(cost['price'])),'cost':0,'costSource':'supplier','costPriceId':cost['id'],'supplierId':cost['supplierId'],'supplierName':cost['supplierName'],

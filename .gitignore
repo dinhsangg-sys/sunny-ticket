@@ -13,3 +13,5 @@ sunny_server/private_counter/
 sunny_server/weather_cache/
 
 private_online_tickets/
+
+**/private_backups/
