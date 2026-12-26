@@ -27,8 +27,8 @@ def payment_pending(row):
 def permitted(user,action):
     return user.is_active and (user.is_superuser or user.role in ('counter','admin','operator') and allowed(user,'counter.'+action))
 
-def default_cost(data,ticket_id,day):
-    rows=[p for p in supplier_options(data,ticket_id,day) if p.get('isDefault')]
+def default_cost(data,ticket_id,day,index=None):
+    rows=[p for p in (index.get(ticket_id,[]) if index is not None else supplier_options(data,ticket_id,day)) if p.get('isDefault')]
     if not rows: raise ValueError('Loại vé chưa có giá vốn mặc định hợp lệ. Liên hệ quản trị.')
     # Match the existing priority for date-effective defaults, but never break a tie arbitrarily.
     latest=max(p.get('from') or '' for p in rows)
@@ -74,10 +74,12 @@ def _counter_api(request,payload=None,line_items=None,sale_hash=None):
     obj,_=Workspace.objects.get_or_create(pk=1)
     day=timezone.localdate().isoformat()
     if request.method=='GET':
+        from .pricing import supplier_index
+        costs=supplier_index(obj.data,day)
         tickets=[]
         for ticket in obj.data.get('ticketTypes',[]):
             if not ticket.get('active',True):continue
-            try:default_cost(obj.data,ticket['id'],day);ready=True
+            try:default_cost(obj.data,ticket['id'],day,index=costs);ready=True
             except (ValueError,KeyError,TypeError):ready=False
             tickets.append({'id':ticket['id'],'name':ticket.get('name',''),'product':ticket.get('product',''),'ready':ready})
         own=[public_booking(b) for b in obj.data.get('bookings',[]) if b.get('source')=='counter' and b.get('counterSellerId')==user.pk]

@@ -42,8 +42,18 @@ def projected(user,key,row):
         for f in ('phone','email','zaloLink'): result.pop(f,None)
     if key=='bookings':
         if not allowed(user,'booking.view_buy_price'):
-            for f in ('buyPrice','costPriceId','vatBase','vatAmount'): result.pop(f,None)
+            for f in ('buyPrice','buyTotal','costPriceId','vatBase','vatAmount'): result.pop(f,None)
         if not allowed(user,'booking.view_profit'): result.pop('profit',None)
+        # Histories contain before/after receipts and cost snapshots. They are
+        # available only through the separately authorized detail workflow.
+        result.pop('counterHistory',None)
+        if isinstance(result.get('counterLines'),list):
+            result['counterLines']=[dict(line) for line in result['counterLines']]
+            for line in result['counterLines']:
+                if not allowed(user,'booking.view_buy_price'):
+                    for field in ('buyPrice','buyTotal','costPriceId','vatBase','vatAmount'):line.pop(field,None)
+                if not allowed(user,'booking.view_profit'):line.pop('profit',None)
+
         if not allowed(user,'receipt.view'): result.pop('payments',None)
         if not allowed(user,'supplier_payment.view'): result.pop('supplierPayments',None)
     return result

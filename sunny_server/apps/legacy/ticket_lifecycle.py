@@ -1,10 +1,16 @@
 """Keep identifiers and historical ticket references intact across both APIs."""
 REFERENCES = ('bookings','agentPrices','costPrices','priceListItems')
 
+def reference_rows(data,collection):
+    for parent in data.get(collection,[]):
+        yield parent
+        yield from parent.get('counterLines',[])
+
+
 def ticket_used(data,ticket):
     if ticket.get('hasActivity'): return True
     for collection in REFERENCES:
-        for row in [item for parent in data.get(collection,[]) for item in [parent]+parent.get('counterLines',[])]:
+        for row in reference_rows(data,collection):
             explicit=[row.get(k) for k in ('ticketId','ticketCode') if row.get(k)]
             if explicit:
                 if ticket['id'] in explicit: return True
@@ -15,7 +21,7 @@ def ticket_used(data,ticket):
 def activity_index(data):
     explicit=set();legacy=set()
     for collection in REFERENCES:
-        for row in [item for parent in data.get(collection,[]) for item in [parent]+parent.get('counterLines',[])]:
+        for row in reference_rows(data,collection):
             values=[row.get(k) for k in ('ticketId','ticketCode') if row.get(k)]
             if values:
                 explicit.update(value for value in values if isinstance(value,(str,int,float)))

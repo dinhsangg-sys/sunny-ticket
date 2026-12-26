@@ -1,0 +1,105 @@
+{
+  "checked_on": "2026-12-26",
+  "tool": "pip-audit 2.10.1",
+  "scope": "Local direct runtime pins plus declared Linux Gunicorn pin; not the installed VPS environment",
+  "packages": [
+    {
+      "name": "django",
+      "version": "5.2.20",
+      "advisories": []
+    },
+    {
+      "name": "pymupdf",
+      "version": "1.28.2",
+      "advisories": []
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "advisories": [
+        {
+          "id": "CVE-2026-137940",
+          "aliases": [
+            "GHSA-rr9w-vmjp-9cg9"
+          ],
+          "fix_versions": []
+        }
+      ]
+    },
+    {
+      "name": "zxing-cpp",
+      "version": "3.1.1",
+      "advisories": []
+    },
+    {
+      "name": "reportlab",
+      "version": "4.5.1",
+      "advisories": []
+    },
+    {
+      "name": "pytesseract",
+      "version": "0.3.13",
+      "advisories": []
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.6",
+      "advisories": []
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.6",
+      "advisories": []
+    },
+    {
+      "name": "whitenoise",
+      "version": "6.12.0",
+      "advisories": []
+    },
+    {
+      "name": "asgiref",
+      "version": "3.12.1",
+      "advisories": []
+    },
+    {
+      "name": "sqlparse",
+      "version": "0.6.1",
+      "advisories": []
+    },
+    {
+      "name": "gunicorn",
+      "version": "27.0.1",
+      "advisories": []
+    }
+  ],
+  "remaining_advisory_assessment": "Pillow ImageMath is not used by the application. No reachable affected call path identified; dependency remains flagged, monitor upstream.",
+  "verification": {
+    "backend": {
+      "passed": 412,
+      "failed": 0,
+      "seconds": 435.012
+    },
+    "final_security_regression": {
+      "passed": 5,
+      "failed": 0
+    },
+    "browser_files": {
+      "total": 51,
+      "initial_passed": 49,
+      "initial_failed": 2,
+      "failed_files_retested_passed": [
+        "test_admin_notifications.cjs",
+        "test_customer_screen.cjs"
+      ]
+    },
+    "migrations": "No changes detected",
+    "deployment_check": {
+      "scope": "Local live settings with ephemeral test secret",
+      "errors": 0,
+      "warnings": [
+        "security.W005",
+        "security.W021"
+      ]
+    }
+  }
+}

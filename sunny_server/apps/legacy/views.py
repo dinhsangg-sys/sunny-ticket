@@ -53,13 +53,13 @@ def state(request):
         payload = json.loads(request.body)
         data, revision = payload['data'], int(payload['revision'])
         if not isinstance(data,dict): raise ValueError()
+        validate(data)
         from .card_fees import protect_card_receipts
         protect_card_receipts(obj.data,data)
         from .counter_safety import guard_counter_lines
         guard_counter_lines(obj.data,data)
         for row in data.get('bookings',[]):
             if row.get('counterLines'):calculate_booking(row)
-        validate(data)
         previous={b.get('id'):b for b in obj.data.get('bookings',[])}
         for b in data.get('bookings',[]):
             if b.get('costSource')=='manual' and b!=previous.get(b.get('id')):

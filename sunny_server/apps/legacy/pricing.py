@@ -46,16 +46,26 @@ def sell_price(data,agency_id,ticket_id,date):
     rows=[p for p in data.get('priceListItems',[]) if p.get('priceListId')==group['id'] and row_ticket(data,p)==tid and effective(p,date)]
     return unique_price(rows),group['name']
 
+def _supplier_rows(data,date,wanted=None):
+    suppliers={};names={}
+    for supplier in data.get('suppliers',[]):
+        if supplier.get('active',True):suppliers.setdefault(supplier['id'],supplier)
+    for ticket in data.get('ticketTypes',[]):names.setdefault(ticket.get('name'),ticket['id'])
+    for index,price in enumerate(data.get('costPrices',[])):
+        ticket=price.get('ticketId') or price.get('ticketCode') or names.get(price.get('ticketType'))
+        if (wanted is not None and ticket!=wanted) or not effective(price,date):continue
+        supplier=suppliers.get(price.get('supplierId',''))
+        if not supplier or not isinstance(ticket,str):continue
+        yield ticket,dict(price,id=price.get('id') or f'cost-row-{index}',supplierId=supplier['id'],supplierName=supplier['name'])
+
+
 def supplier_options(data,ticket_id,date):
-    tid=ticket_id
-    result=[]
-    for i,p in enumerate(data.get('costPrices',[])):
-        if row_ticket(data,p)!=tid or not effective(p,date): continue
-        supplier_id=p.get('supplierId','')
-        supplier=next((s for s in data.get('suppliers',[]) if s['id']==supplier_id and s.get('active',True)),None)
-        if not supplier: continue
-        result.append(dict(p,id=p.get('id') or f'cost-row-{i}',supplierId=supplier_id,supplierName=supplier['name']))
-    # Distinct suppliers must remain distinct even if amounts match.
+    return [row for _,row in _supplier_rows(data,date,ticket_id)]
+
+
+def supplier_index(data,date):
+    result={}
+    for ticket,row in _supplier_rows(data,date):result.setdefault(ticket,[]).append(row)
     return result
 
 def choose_cost(data,ticket_id,supplier_id,date,price_id=None):
@@ -74,6 +84,11 @@ def validate(data):
         rows=data.get(key,[])
         if not isinstance(rows,list) or any(not isinstance(r,dict) for r in rows): raise ValueError('Danh sách không hợp lệ: '+key)
         for row in rows:
+            if key=='bookings' and 'counterLines' in row:
+                if not isinstance(row['counterLines'],list):raise ValueError('Các dòng vé không hợp lệ.')
+                if row['counterLines']:
+                    from .booking_lines import totals
+                    totals(row)
             for field in ('id','ticketId','supplierId','partnerTypeId','priceListId','costPriceId'):
                 value=row.get(field)
                 if value in (None,''):continue

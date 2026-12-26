@@ -4,7 +4,7 @@ import json
 import uuid
 from django.http import JsonResponse
 from .models import Workspace
-from .pricing import amount
+from .pricing import amount,supplier_index
 
 
 def sale_rows(data,row):
@@ -53,11 +53,11 @@ def create_sale(request,body):
     if len(products)!=1 or not next(iter(products)):raise ValueError('Chỉ chọn nhiều loại vé thuộc cùng một dịch vụ.')
     from .counter import default_cost
     from django.utils import timezone
-    day=timezone.localdate().isoformat();items=[]
+    day=timezone.localdate().isoformat();items=[];costs=supplier_index(obj.data,day)
     for line in lines:
         ticket=tickets.get(line['ticketId'])
         if not ticket:raise ValueError('Loại vé không còn hoạt động.')
-        cost=default_cost(obj.data,line['ticketId'],day)
+        cost=default_cost(obj.data,line['ticketId'],day,index=costs)
         items.append({'ticketId':ticket['id'],'ticketType':ticket.get('name',''),'product':ticket.get('product',''),'qty':int(amount(line['qty'])),'sellPrice':float(amount(line['sellPrice'])),'buyPrice':float(amount(cost['price'])),'costPriceId':cost['id'],'supplierId':cost['supplierId'],'supplierName':cost['supplierName']})
     payload={**{k:v for k,v in body.items() if k!='lines'},**lines[0]}
     return _counter_api(request,payload,line_items=items,sale_hash=fingerprint)

@@ -8,6 +8,7 @@ def totals(row):
     if not isinstance(lines,list) or not 2<=len(lines)<=20:raise ValueError('Booking cần từ 2 đến 20 dòng vé.')
     seen=set();qty=0;gross=Decimal(0);buy=Decimal(0);base=Decimal(0)
     for line in lines:
+        if not isinstance(line,dict):raise ValueError('Mỗi dòng vé phải là một đối tượng hợp lệ.')
         key=line.get('ticketId')
         if not isinstance(key,str) or key in seen:raise ValueError('Loại vé bị trùng hoặc không hợp lệ.')
         seen.add(key);q=amount(line['qty']);sell=amount(line['sellPrice']);cost=amount(line['buyPrice'])
