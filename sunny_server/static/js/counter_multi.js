@@ -18,7 +18,7 @@ function counterMultiAdd(values={}){
  const files=field('Vé gốc riêng của loại vé này','file','data-line-source');files.accept='.pdf,.jpg,.jpeg,.png';files.multiple=true;
  const remove=document.createElement('button');remove.type='button';remove.className='btn';remove.textContent='Xóa dòng';remove.onclick=()=>{if(counterBusy||counterTransferBooking)return;row.remove();counterElement('counterForm').dispatchEvent(new Event('input'))};row.append(remove);document.getElementById('counterExtraLines').append(row);counterElement('counterForm').dispatchEvent(new Event('input'));
 }
-function counterMultiRestore(booking){counterMultiReset();const locked=counterTransferBooking;counterTransferBooking=null;for(const line of (booking.counterSaleLines||[]).slice(1))counterMultiAdd(line);counterTransferBooking=locked}
+function counterMultiRestore(booking){counterMultiReset();const locked=counterTransferBooking;counterTransferBooking=null;for(const line of (booking.counterLines||booking.counterSaleLines||[]).slice(1))counterMultiAdd(line);counterTransferBooking=locked}
 async function counterMultiImport(booking,files){
  const lines=booking.counterSaleLines||[];const outcomes=[];
  for(let index=0;index<lines.length;index++){const line=lines[index],form=new FormData();(files[index]||[]).forEach(file=>form.append('files',file));let message='Đã nhập vé, sẵn sàng kiểm tra và in.';try{await ticketRequest('/api/counter/'+encodeURIComponent(line.id)+'/tickets/','POST',form)}catch(error){message='Chưa nhập được vé: '+error.message+' Mở booking để nhập lại.'}outcomes.push({line,message})}

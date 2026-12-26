@@ -40,6 +40,7 @@ def booking_detail(request,booking_id):
         if row.get('counterSaleBank') and payment_pending(row):raise ValueError('Giao dịch nhiều loại vé đang chờ chuyển khoản. Hoàn tất thanh toán trước khi sửa từng booking.')
         values=body['values']
         if not isinstance(values,dict) or set(values)-{'ticketId','qty','sellPrice','hasVat','note','customerEmail','paymentMethod'}:raise ValueError('Có trường không được phép.')
+        if row.get('counterLines') and set(values)&{'ticketId','qty','sellPrice','hasVat'}:raise ValueError('Booking nhiều dòng: giữ nguyên loại vé/số lượng/giá đã chốt. Hủy booking và tạo lại nếu cần thay đổi vé.')
         before=public_booking(row);old_payments=copy.deepcopy(row.get('payments',[]))
         pending_before=payment_pending(row)
         if 'paymentMethod' in values:
@@ -47,7 +48,7 @@ def booking_detail(request,booking_id):
             if not pending_before and values['paymentMethod']!=row.get('paymentMethod',''):raise ValueError('Không đổi phương thức của khoản thu đã ghi nhận.')
         row.update(values)
         qty=amount(row['qty']);price=amount(row['sellPrice'])
-        if qty<=0 or qty>10000 or qty!=int(qty) or price!=int(price):raise ValueError('Số lượng/giá bán không hợp lệ.')
+        if qty<=0 or qty>10000 or qty!=int(qty) or not row.get('counterLines') and price!=int(price):raise ValueError('Số lượng/giá bán không hợp lệ.')
         if not isinstance(row.get('hasVat'),bool) or not isinstance(row.get('note',''),str) or len(row.get('note',''))>2000:raise ValueError('VAT/ghi chú không hợp lệ.')
         email=row.get('customerEmail','').strip()
         if email:validate_email(email)
@@ -58,7 +59,7 @@ def booking_detail(request,booking_id):
         if row['ticketId']!=before['ticketId']:
             cost=default_cost(data,row['ticketId'],row['date'])
             row.update(buyPrice=float(amount(cost['price'])),costPriceId=cost['id'],supplierId=cost['supplierId'],supplierName=cost['supplierName'],costSource='supplier')
-        row.update(ticketType=ticket.get('name',''),product=ticket.get('product',''))
+        if not row.get('counterLines'):row.update(ticketType=ticket.get('name',''),product=ticket.get('product',''))
         row['payments']=[];calculate_booking(row);row['payments']=copy.deepcopy(old_payments)
         paid=sum(amount(p['amount']) for p in old_payments);delta=amount(row['revenue'])-paid
         total_changed=row['revenue']!=before['revenue']

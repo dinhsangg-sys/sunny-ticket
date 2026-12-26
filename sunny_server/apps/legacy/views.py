@@ -55,6 +55,10 @@ def state(request):
         if not isinstance(data,dict): raise ValueError()
         from .card_fees import protect_card_receipts
         protect_card_receipts(obj.data,data)
+        from .counter_safety import guard_counter_lines
+        guard_counter_lines(obj.data,data)
+        for row in data.get('bookings',[]):
+            if row.get('counterLines'):calculate_booking(row)
         validate(data)
         previous={b.get('id'):b for b in obj.data.get('bookings',[])}
         for b in data.get('bookings',[]):

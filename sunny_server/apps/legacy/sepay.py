@@ -31,7 +31,9 @@ SALT='sunny-sepay-customer-display-v1'
 
 def booking_fingerprint(row):
     fields=('bookingCode','ticketId','ticketType','product','qty','sellPrice','revenue','hasVat','customerType','agent','customerName','date','customerEmail','note','counterSellerId')
-    return hashlib.sha256(json.dumps({key:row.get(key) for key in fields},sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
+    values={key:row.get(key) for key in fields}
+    if row.get('counterLines'):values['lines']=[{key:line.get(key) for key in ('ticketId','qty','sellPrice','buyPrice','supplierId','costPriceId')} for line in row['counterLines']]
+    return hashlib.sha256(json.dumps(values,sort_keys=True,ensure_ascii=False,default=str).encode()).hexdigest()
 
 def ready():
     return bool(settings.SEPAY_ENABLED and settings.SEPAY_MODE in ('test','live') and len(settings.SEPAY_WEBHOOK_SECRET)>=32 and re.fullmatch(r'[A-Za-z0-9_-]{2,64}',settings.SEPAY_BANK_CODE) and re.fullmatch(r'[A-Za-z0-9]{4,64}',settings.SEPAY_ACCOUNT_NUMBER) and settings.SEPAY_GATEWAY and settings.SEPAY_ACCOUNT_NAME and 60<=settings.SEPAY_TTL_SECONDS<=3600)

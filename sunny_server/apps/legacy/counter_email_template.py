@@ -53,7 +53,7 @@ def render_email(booking,recipient='',data=None):
     values={'ma_booking':str(booking.get('bookingCode','')),'loai_ve':str(booking.get('ticketType','')),'so_luong':str(booking.get('qty','')),'tong_tien':f"{amount(booking.get('revenue',0)):,.0f}".replace(',','.')+' đ','ngay_booking':str(booking.get('date','')),'nguoi_ban':str(booking.get('agent','')),'email_khach':str(recipient or booking.get('customerEmail',''))}
     from apps.online.customer_email import email_contact_links
     service=str(booking.get('product') or '').strip()
-    values.update(dich_vu=service or 'Your selected experience',loai_ve_en=english_ticket_type(booking.get('ticketType','')),tong_tien_en=f"{amount(booking.get('revenue',0)):,.0f} VND",loi_chuc=('We wish you a wonderful and memorable experience at '+service+'.') if service else 'We wish you a wonderful and memorable experience.',lien_he_sunny='\n'.join(item['label']+': '+item['url'] for item in email_contact_links()))
+    values.update(dich_vu=service or 'Your selected experience',loai_ve_en=('\n'.join(english_ticket_type(line['ticketType'])+' × '+str(line['qty']) for line in booking['counterLines']) if booking.get('counterLines') else english_ticket_type(booking.get('ticketType',''))),tong_tien_en=f"{amount(booking.get('revenue',0)):,.0f} VND",loi_chuc=('We wish you a wonderful and memorable experience at '+service+'.') if service else 'We wish you a wonderful and memorable experience.',lien_he_sunny='\n'.join(item['label']+': '+item['url'] for item in email_contact_links()))
     values['phuong_thuc_thanh_toan']=PAYMENT_METHODS.get(booking.get('paymentMethod'),'Chưa ghi nhận')
     # String substitution only, no template code or HTML evaluation.
     return checked_message(**{key:PATTERN.sub(lambda match:values[match.group(1)],value) for key,value in template.items()})
@@ -65,7 +65,7 @@ def email_html(booking,draft,recipient):
     from apps.online.customer_email import email_contact_links
     service=str(booking.get('product') or '').strip()
     default=render_email(booking,recipient,data={})
-    context={'draft':draft,'standard_body':draft['body']==default['body'],'code':booking.get('bookingCode',''),'service':service,'ticket_type':english_ticket_type(booking.get('ticketType','')),'qty':booking.get('qty',''),'total':f"{amount(booking.get('revenue',0)):,.0f}",'email_links':email_contact_links()}
+    context={'draft':draft,'standard_body':draft['body']==default['body'],'code':booking.get('bookingCode',''),'service':service,'ticket_type':('\n'.join(english_ticket_type(line['ticketType'])+' × '+str(line['qty']) for line in booking['counterLines']) if booking.get('counterLines') else english_ticket_type(booking.get('ticketType',''))),'qty':booking.get('qty',''),'total':f"{amount(booking.get('revenue',0)):,.0f}",'email_links':email_contact_links()}
     return render_to_string('online/email/counter_tickets.html',context)
 
 @login_required

@@ -1,13 +1,10 @@
-"""Atomic multi-ticket counter sales; separate accounting rows, one bank payment."""
-import copy
+"""One counter booking with multiple ticket lines and one payment."""
 import hashlib
 import json
 import uuid
-from decimal import ROUND_DOWN
 from django.http import JsonResponse
 from .models import Workspace
 from .pricing import amount
-from .operations import save_workspace
 
 
 def sale_rows(data,row):
@@ -45,39 +42,22 @@ def create_sale(request,body):
     obj=Workspace.objects.get(pk=1)
     existing=[r for r in obj.data.get('bookings',[]) if r.get('counterSaleId')==request_id and r.get('counterSellerId')==request.user.pk]
     if existing:
+        if len(existing)==1 and existing[0].get('counterLines'):
+            if existing[0].get('counterSaleHash')!=fingerprint:raise ValueError('Mã lần lưu đã dùng cho nội dung khác.')
+            return JsonResponse({'booking':public_booking(existing[0]),'duplicate':True})
         if len(existing)!=len(lines) or any(r.get('counterSaleHash')!=fingerprint for r in existing):raise ValueError('Lần lưu đã dùng hoặc một phần giao dịch đã hủy. Kiểm tra danh sách booking.')
         rows=sale_rows(obj.data,existing[0])
         return JsonResponse({'booking':public_booking(rows[0]),'bookings':[public_booking(r) for r in rows],'duplicate':True})
     tickets={t['id']:t for t in obj.data.get('ticketTypes',[]) if t.get('active',True)}
     products={str(tickets.get(line['ticketId'],{}).get('product','')).strip().casefold() for line in lines}
     if len(products)!=1 or not next(iter(products)):raise ValueError('Chỉ chọn nhiều loại vé thuộc cùng một dịch vụ.')
-    method=body.get('paymentMethod','cash');common={k:v for k,v in body.items() if k not in ('requestId','lines')}
-    fees=[]
-    if method=='card':
-        from .card_fees import quote_fee
-        gross_total=sum(amount(line['qty'])*amount(line['sellPrice']) for line in lines)
-        fee=quote_fee(body.get('cardScheme'),body.get('cardOrigin'),gross_total);cumulative=amount(0);allocated=amount(0)
-        for line in lines:
-            gross=amount(line['qty'])*amount(line['sellPrice']);cumulative+=gross
-            target=(amount(fee['feeAmount'])*cumulative/gross_total).to_integral_value(rounding=ROUND_DOWN) if gross_total else amount(0)
-            part=target-allocated;allocated=target
-            fees.append({**fee,'amount':float(gross),'feeAmount':float(part),'netAmount':float(gross-part),'saleFeeTotal':fee['feeAmount'],'saleAllocated':True})
-    created=[]
-    for i,line in enumerate(lines):
-        payload={**common,**line,'requestId':str(uuid.uuid5(uuid.UUID(request_id),str(i)))}
-        if method=='bank_transfer':payload['checkout']=False
-        response=_counter_api(request,payload,card_fee_override=fees[i] if fees else None)
-        if response.status_code not in (200,201):return response
-        result=json.loads(response.content)
-        if result.get('duplicate'):raise ValueError('Mã lần lưu của một dòng đã được sử dụng. Kiểm tra danh sách booking.')
-        created.append(result['booking']['id'])
-    obj=Workspace.objects.get(pk=1);data=copy.deepcopy(obj.data);rows=[next(r for r in data['bookings'] if r['id']==key) for key in created]
-    total=sum(amount(row['revenue']) for row in rows)
-    public_lines=[{k:row.get(k) for k in ('id','bookingCode','ticketId','ticketType','product','qty','sellPrice','revenue')} for row in rows]
-    for row in rows:row.update(counterSaleId=request_id,counterSaleHash=fingerprint,counterSaleLines=public_lines,counterSaleTotal=float(total),counterCheckout='quick_multi_v1',counterSaleBank=method=='bank_transfer')
-    if method=='bank_transfer':
-        from .sepay import new_counter_intent
-        intent=new_counter_intent(rows[0],request.user,total,data=data)
-        for row in rows:row['sepayIntentId']=str(intent.pk)
-    save_workspace(obj,data,request.user,obj.revision,'counter.sale_create')
-    return JsonResponse({'booking':public_booking(rows[0]),'bookings':[public_booking(r) for r in rows],'duplicate':False},status=201)
+    from .counter import default_cost
+    from django.utils import timezone
+    day=timezone.localdate().isoformat();items=[]
+    for line in lines:
+        ticket=tickets.get(line['ticketId'])
+        if not ticket:raise ValueError('Loại vé không còn hoạt động.')
+        cost=default_cost(obj.data,line['ticketId'],day)
+        items.append({'ticketId':ticket['id'],'ticketType':ticket.get('name',''),'product':ticket.get('product',''),'qty':int(amount(line['qty'])),'sellPrice':float(amount(line['sellPrice'])),'buyPrice':float(amount(cost['price'])),'costPriceId':cost['id'],'supplierId':cost['supplierId'],'supplierName':cost['supplierName']})
+    payload={**{k:v for k,v in body.items() if k!='lines'},**lines[0]}
+    return _counter_api(request,payload,line_items=items,sale_hash=fingerprint)

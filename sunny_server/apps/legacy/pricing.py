@@ -131,14 +131,28 @@ def calculate_booking(row):
     buy,sell,cost=amount(row.get('buyPrice',0)),amount(row.get('sellPrice',0)),amount(row.get('cost',0))
     rate=amount(row.get('vatRate',0)) if row.get('hasVat') else Decimal(0)
     if rate>100: raise ValueError('Thuế suất không hợp lệ.')
-    base=max(Decimal(0),(sell-buy)*qty)
+    if row.get('counterLines'):
+        from .booking_lines import totals
+        count,gross,buy_total,base=totals(row)
+        qty=Decimal(count);sell=gross/qty;buy=buy_total/qty
+        row.update(qty=count,sellPrice=float(sell),buyPrice=float(buy),sellTotal=float(gross),buyTotal=float(buy_total))
+        lines=row['counterLines'];suppliers={line['supplierId'] for line in lines}
+        row.update(ticketId=lines[0]['ticketId'],ticketType=' + '.join(str(line['ticketType'])+' × '+str(line['qty']) for line in lines),product=lines[0]['product'],supplierId=lines[0]['supplierId'] if len(suppliers)==1 else '__multiple__',supplierName=' / '.join(dict.fromkeys(line['supplierName'] for line in lines)),costPriceId='',costSource='supplier' if len(suppliers)==1 else 'multi')
+    else:base=max(Decimal(0),(sell-buy)*qty)
     vat=(base*rate/100).quantize(Decimal('1'),rounding=ROUND_HALF_UP)
-    revenue=sell*qty-cost
+    revenue=(gross if row.get('counterLines') else sell*qty)-cost
     if revenue<0: raise ValueError('Chi phí lớn hơn tổng giá bán.')
     card_fee=sum((amount(p.get('cardFee',{}).get('feeAmount',0)) for p in row.get('payments',[])),Decimal(0))
-    row.update(revenue=float(revenue),profit=float(revenue-buy*qty-vat-card_fee),vatBase=float(base),vatAmount=float(vat))
+    row.update(revenue=float(revenue),profit=float(revenue-(buy_total if row.get('counterLines') else buy*qty)-vat-card_fee),vatBase=float(base),vatAmount=float(vat))
     if sum(amount(p['amount']) for p in row.get('payments',[]))>revenue: raise ValueError('Tổng thu vượt doanh thu booking.')
-    if sum(amount(p['amount']) for p in row.get('supplierPayments',[]))>buy*qty: raise ValueError('Tổng chi vượt giá vốn booking.')
+    if sum(amount(p['amount']) for p in row.get('supplierPayments',[]))>(buy_total if row.get('counterLines') else buy*qty): raise ValueError('Tổng chi vượt giá vốn booking.')
+    if row.get('counterLines'):
+        from .booking_lines import allocate
+        weights=[amount(line['qty'])*amount(line['sellPrice']) for line in row['counterLines']]
+        margins=[max(Decimal(0),amount(line['qty'])*(amount(line['sellPrice'])-amount(line['buyPrice']))) for line in row['counterLines']]
+        vats=allocate(vat,margins);fees=allocate(card_fee,weights);costs=allocate(cost,weights)
+        for i,line in enumerate(row['counterLines']):
+            line.update(revenue=float(weights[i]-costs[i]),profit=float(weights[i]-costs[i]-amount(line['qty'])*amount(line['buyPrice'])-vats[i]-fees[i]),vatAmount=float(vats[i]))
     return row
 
 def prepare_manual_cost(row):

@@ -85,7 +85,7 @@ function renderDashboard(){uiFilters.dashboard={from:$("df")?.value||"",to:$("dt
  let a=$("df").value,b=$("dt").value;if(a&&b&&a>b)return alert("Từ ngày không thể sau Đến ngày.");
  let rows=db.bookings.filter(x=>dateInRange(x,a,b)),tot=sum(rows),exp=(db.cashTransactions||[]).filter(x=>x.kind==="expense"&&(!a||x.date>=a)&&(!b||x.date<=b)).reduce((z,x)=>z+num(x.amount),0),paid=rows.reduce((z,x)=>z+paidAmount(x),0),due=rows.reduce((z,x)=>z+dueAmount(x),0);
  let byType={};
- rows.forEach(x=>{
+ rows.flatMap(x=>x.counterLines?.length?x.counterLines:[x]).forEach(x=>{
    let k=x.ticketType||"Chưa xác định";
    if(!byType[k])byType[k]={q:0,r:0,p:0};
    byType[k].q+=num(x.qty);
@@ -166,8 +166,8 @@ function costOptions(t,d,current){
  if(cur&&!has)out+=`<option value="${cur}" selected>${money(cur)} — giá đang lưu</option>`;
  out+=`<option value="manual" ${!rows.length&&!cur?"selected":""}>✏️ Nhập giá vốn khác</option>`; return out
 }
-function vatBase(x){return Math.max(0,num(x.sellPrice)*num(x.qty)-num(x.buyPrice)*num(x.qty))}
-function vatAmount(x){return x.hasVat?Math.round(vatBase(x)*num(x.vatRate)/100):0}
+function vatBase(x){return x.counterLines?.length?num(x.vatBase):Math.max(0,num(x.sellPrice)*num(x.qty)-num(x.buyPrice)*num(x.qty))}
+function vatAmount(x){return x.counterLines?.length?num(x.vatAmount):(x.hasVat?Math.round(vatBase(x)*num(x.vatRate)/100):0)}
 function refreshBookingTotal(){const total=$("fbookingTotal");if(!total)return;const qty=Number($("fq").value),price=Number($("fsell").value);total.textContent=Number.isFinite(qty)&&Number.isFinite(price)&&Number.isFinite(qty*price)&&qty>=0&&price>=0?money(qty*price):"—"}
 function refreshVatPreview(){refreshBookingTotal();let box=$("fvatbox");if(!box)return;let on=$("fvat").checked;$("fvatrate").disabled=!on;box.style.display=on?"block":"none";let q=num($("fq").value),sell=num($("fsell").value),buy=num($("fbuy").value),rate=$("fvatrate").value==="custom"?num($("fvatcustom").value):num($("fvatrate").value),base=Math.max(0,q*sell-q*buy),vat=Math.round(base*rate/100);if($("fvatpreview"))$("fvatpreview").innerHTML=`Giá trị tính VAT: <b>${money(base)}</b> · VAT ${rate}%: <b>${money(vat)}</b>`}
 function setupTicketSearch(){
@@ -626,7 +626,7 @@ function saveExpense(i=-1){let x={date:$("ed").value,title:$("et").value.trim(),
 function deleteExpense(i){let x=db.expenses[i];if(!x)return;if(confirm(`Xóa khoản chi phí "${x.title}" — ${money(x.amount)}?`)){db.expenses.splice(i,1);save();expenses()}}
 
 function supplierPaymentList(x){return Array.isArray(x.supplierPayments)?x.supplierPayments:[]}
-function supplierDueTotal(x){return num(x.buyPrice)*num(x.qty)}
+function supplierDueTotal(x){return x.counterLines?.length?num(x.buyTotal):num(x.buyPrice)*num(x.qty)}
 function supplierPaidAmount(x){return supplierPaymentList(x).reduce((z,p)=>z+num(p.amount),0)}
 function supplierDueAmount(x){return Math.max(0,supplierDueTotal(x)-supplierPaidAmount(x))}
 function supplierPayStatus(x){let p=supplierPaidAmount(x),t=supplierDueTotal(x);return t<=0||p>=t?"paid":p>0?"partial":"unpaid"}
@@ -770,12 +770,12 @@ function vatReportRows(){
  if(a&&b&&a>b){alert('Từ ngày không thể sau Đến ngày.');return null}
  return db.bookings.filter(x=>x.hasVat&&(!a||x.date>=a)&&(!b||x.date<=b)&&(!rate||num(x.vatRate)===num(rate))).sort((x,y)=>y.date.localeCompare(x.date));
 }
-function vatReportTotals(rows){return rows.reduce((z,x)=>{z.b++;z.q+=num(x.qty);z.sell+=num(x.sellPrice)*num(x.qty);z.buy+=num(x.buyPrice)*num(x.qty);z.base+=vatBase(x);z.vat+=vatAmount(x);return z},{b:0,q:0,sell:0,buy:0,base:0,vat:0})}
+function vatReportTotals(rows){return rows.reduce((z,x)=>{z.b++;z.q+=num(x.qty);z.sell+=(x.counterLines?.length?num(x.sellTotal):num(x.sellPrice)*num(x.qty));z.buy+=(x.counterLines?.length?num(x.buyTotal):num(x.buyPrice)*num(x.qty));z.base+=vatBase(x);z.vat+=vatAmount(x);return z},{b:0,q:0,sell:0,buy:0,base:0,vat:0})}
 function exportVatReportExcel(){
  const rows=vatReportRows();if(!rows)return;if(!rows.length)return alert('Không có booking VAT phù hợp để xuất Excel.');if(typeof XLSX==='undefined')return alert('Chưa tải được thư viện Excel. Vui lòng kiểm tra kết nối Internet rồi thử lại.');
  const total=vatReportTotals(rows),from=$('vf')?.value||'',to=$('vt')?.value||'',rate=$('vrate')?.value||'';
  const data=[['SUNNY TRAVEL - BÁO CÁO VAT'],['Thời gian',(from||'Tất cả')+' → '+(to||'Tất cả')],['Thuế suất',rate?rate+'%':'Tất cả'],['Booking có VAT',total.b],['Số vé xuất VAT',total.q],['Giá trị tính VAT',total.base],['Tổng tiền VAT',total.vat],[],['Mã booking','Ngày','Khách hàng / Đại lý','Loại vé','SL','Tổng giá bán','Tổng giá vốn','Giá trị tính VAT','VAT %','Tiền VAT']];
- for(const x of rows)data.push([x.bookingCode||x.id,x.date,bookingPartyName(x),x.ticketType,num(x.qty),num(x.sellPrice)*num(x.qty),num(x.buyPrice)*num(x.qty),vatBase(x),num(x.vatRate)/100,vatAmount(x)]);
+ for(const x of rows)data.push([x.bookingCode||x.id,x.date,bookingPartyName(x),x.ticketType,num(x.qty),(x.counterLines?.length?num(x.sellTotal):num(x.sellPrice)*num(x.qty)),(x.counterLines?.length?num(x.buyTotal):num(x.buyPrice)*num(x.qty)),vatBase(x),num(x.vatRate)/100,vatAmount(x)]);
  data.push(['Tổng cộng','','','',total.q,total.sell,total.buy,total.base,'',total.vat]);
  const sheet=XLSX.utils.aoa_to_sheet(data);sheet['!cols']=[{wch:23},{wch:13},{wch:32},{wch:27},{wch:10},{wch:20},{wch:20},{wch:22},{wch:12},{wch:20}];sheet['!autofilter']={ref:'A9:J'+(data.length-1)};
  for(const r of [5,6]){const cell=sheet[XLSX.utils.encode_cell({r,c:1})];if(cell)cell.z='#,##0 "đ"'}
@@ -784,7 +784,7 @@ function exportVatReportExcel(){
 }
 function renderVatReport(){
  let rows=vatReportRows();if(!rows)return;let t=vatReportTotals(rows);
- $("vreport").innerHTML=`<div class="grid cards" style="margin-bottom:12px"><div class="card"><div class="muted">Booking có VAT</div><div class="metric">${t.b}</div></div><div class="card"><div class="muted">Số vé xuất VAT</div><div class="metric">${t.q}</div></div><div class="card"><div class="muted">Giá trị tính VAT</div><div class="metric">${money(t.base)}</div></div><div class="card"><div class="muted">Tổng tiền VAT</div><div class="metric">${money(t.vat)}</div></div></div><div class="tablebox viewport-table"><table class="table" style="min-width:1100px"><thead><tr><th>Mã booking</th><th>Ngày</th><th>Đại lý</th><th>Loại vé</th><th>SL</th><th>Tổng giá bán</th><th>Tổng giá vốn</th><th>Giá trị tính VAT</th><th>VAT %</th><th>Tiền VAT</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${bookingLink(x)}</td><td>${esc(x.date)}</td><td>${esc(bookingPartyName(x))}</td><td>${esc(x.ticketType)}</td><td>${esc(x.qty)}</td><td>${money(num(x.sellPrice)*num(x.qty))}</td><td>${money(num(x.buyPrice)*num(x.qty))}</td><td>${money(vatBase(x))}</td><td>${num(x.vatRate)}%</td><td><b>${money(vatAmount(x))}</b></td></tr>`).join("")||'<tr><td colspan="10" class="empty">Không có booking VAT trong khoảng thời gian đã chọn.</td></tr>'}</tbody></table></div>`;
+ $("vreport").innerHTML=`<div class="grid cards" style="margin-bottom:12px"><div class="card"><div class="muted">Booking có VAT</div><div class="metric">${t.b}</div></div><div class="card"><div class="muted">Số vé xuất VAT</div><div class="metric">${t.q}</div></div><div class="card"><div class="muted">Giá trị tính VAT</div><div class="metric">${money(t.base)}</div></div><div class="card"><div class="muted">Tổng tiền VAT</div><div class="metric">${money(t.vat)}</div></div></div><div class="tablebox viewport-table"><table class="table" style="min-width:1100px"><thead><tr><th>Mã booking</th><th>Ngày</th><th>Đại lý</th><th>Loại vé</th><th>SL</th><th>Tổng giá bán</th><th>Tổng giá vốn</th><th>Giá trị tính VAT</th><th>VAT %</th><th>Tiền VAT</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${bookingLink(x)}</td><td>${esc(x.date)}</td><td>${esc(bookingPartyName(x))}</td><td>${esc(x.ticketType)}</td><td>${esc(x.qty)}</td><td>${money((x.counterLines?.length?num(x.sellTotal):num(x.sellPrice)*num(x.qty)))}</td><td>${money((x.counterLines?.length?num(x.buyTotal):num(x.buyPrice)*num(x.qty)))}</td><td>${money(vatBase(x))}</td><td>${num(x.vatRate)}%</td><td><b>${money(vatAmount(x))}</b></td></tr>`).join("")||'<tr><td colspan="10" class="empty">Không có booking VAT trong khoảng thời gian đã chọn.</td></tr>'}</tbody></table></div>`;
 }
 function setupReportAgentSearch(){
  let input=$("raSearch"),box=$("raResults"),hidden=$("ra"),active=-1;
@@ -818,7 +818,7 @@ function renderDetailedReport(){
    let st=payStatus(x),payOk=!pay||(pay==="debt"?dueAmount(x)>0:st===pay);
    return (typeof reportProductMatches!=="function"||reportProductMatches(x))&&(typeof partnerBookingMatches!=="function"||partnerBookingMatches(x,$("reportPartnerType")?.value||""))&&(!a||x.date>=a)&&(!b||x.date<=b)&&agentOk&&typeOk&&payOk
  }).sort((x,y)=>y.date.localeCompare(x.date));
- let totals=rows.reduce((z,x)=>{z.q+=num(x.qty);z.r+=num(x.revenue);z.buy+=num(x.buyPrice)*num(x.qty);z.cost+=num(x.cost);z.p+=num(x.profit);z.paid+=paidAmount(x);z.due+=dueAmount(x);return z},{q:0,r:0,buy:0,cost:0,p:0,paid:0,due:0});
+ let totals=rows.reduce((z,x)=>{z.q+=num(x.qty);z.r+=num(x.revenue);z.buy+=(x.counterLines?.length?num(x.buyTotal):num(x.buyPrice)*num(x.qty));z.cost+=num(x.cost);z.p+=num(x.profit);z.paid+=paidAmount(x);z.due+=dueAmount(x);return z},{q:0,r:0,buy:0,cost:0,p:0,paid:0,due:0});
  let agentName=exactAgent||($("raSearch").value.trim()?`Tìm: ${$("raSearch").value.trim()}`:"Tất cả khách hàng / đại lý");
  $("rdetail").innerHTML=`<div class="grid cards" style="margin-bottom:14px">
  <div class="card"><div class="muted">Tổng phải thu</div><div class="metric">${money(totals.r)}</div></div>

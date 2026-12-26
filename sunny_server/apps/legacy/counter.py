@@ -39,6 +39,9 @@ def default_cost(data,ticket_id,day):
 def public_booking(row):
     fields=('id','bookingCode','date','ticketId','ticketType','product','qty','sellPrice','revenue','hasVat','note','agent','createdAt','customerEmail','counterVersion','sepayIntentId','counterSaleId','counterSaleLines','counterSaleTotal','counterSaleBank')
     result={key:row.get(key) for key in fields}
+    if row.get('counterLines'):
+        from .booking_lines import public_lines
+        result['counterLines']=public_lines(row)
     paid=sum(amount(p['amount']) for p in row.get('payments',[]))
     result.update(paid=float(paid),balance=float(amount(row.get('revenue',0))-paid),paymentRevision=row.get('counterPaymentRevision',0))
     fee=sum(amount(p.get('cardFee',{}).get('feeAmount',0)) for p in row.get('payments',[]))
@@ -64,7 +67,7 @@ def counter_api(request):
             return _counter_api(request)
     except OperationalError:return JsonResponse({'error':'Đang có giao dịch khác lưu. Thử lại cùng lần lưu.'},status=409)
 
-def _counter_api(request,payload=None,card_fee_override=None):
+def _counter_api(request,payload=None,line_items=None,sale_hash=None):
     user=request.user
     if not permitted(user,'view') or request.method=='POST' and not permitted(user,'create'):
         return JsonResponse({'error':'Chưa được cấp quyền thao tác tại quầy.'},status=403)
@@ -114,6 +117,7 @@ def _counter_api(request,payload=None,card_fee_override=None):
         if not isinstance(vat,bool) or not isinstance(note,str) or len(note)>2000 or not isinstance(ticket_id,str):raise ValueError('VAT/ghi chú/loại vé không hợp lệ.')
         fingerprint=hashlib.sha256(json.dumps({'ticketId':ticket_id,'qty':str(qty.normalize()),'price':str(price.normalize()),'vat':vat,'note':note,'email':email,'paymentMethod':method},sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         if checkout:fingerprint=hashlib.sha256((fingerprint+json.dumps({'checkout':True,'scheme':body.get('cardScheme'),'origin':body.get('cardOrigin')},sort_keys=True)).encode()).hexdigest()
+        if line_items:fingerprint=hashlib.sha256((fingerprint+'|multi|'+str(sale_hash)).encode()).hexdigest()
         data=copy.deepcopy(obj.data)
         existing=next((b for b in data.get('bookings',[]) if b.get('counterRequestId')==request_id and b.get('counterSellerId')==user.pk),None)
         if any(b.get('counterRequestId')==request_id and b.get('counterSellerId')==user.pk for b in data.get('cancelledBookingCodes',[])):raise ValueError('Lần tạo booking này đã hủy.')
@@ -130,15 +134,20 @@ def _counter_api(request,payload=None,card_fee_override=None):
              'customerType':'retail','agent':user.get_username(),'customerName':user.get_username(),'ticketId':ticket_id,'ticketType':ticket.get('name',''),'product':ticket.get('product',''),
              'qty':int(qty),'sellPrice':float(price),'buyPrice':float(amount(cost['price'])),'cost':0,'costSource':'supplier','costPriceId':cost['id'],'supplierId':cost['supplierId'],'supplierName':cost['supplierName'],
              'customerEmail':email,'hasVat':vat,'vatRate':15 if vat else 0,'note':note,'status':'pending_payment','paymentMethod':method,'counterPaymentFlow':'manual_confirmation_v1','payments':[],'supplierPayments':[]}
+        if line_items:
+            row.update(counterLines=copy.deepcopy(line_items),counterSaleId=request_id,counterSaleHash=sale_hash,counterCheckout='single_multi_v1')
+            row['ticketType']=' + '.join(str(line['ticketType'])+' × '+str(line['qty']) for line in line_items)
+            suppliers={line['supplierId'] for line in line_items}
+            if len(suppliers)>1:row.update(supplierId='__multiple__',supplierName=' / '.join(dict.fromkeys(line['supplierName'] for line in line_items)),costSource='multi',costPriceId='')
         calculate_booking(row)
         row['counterVersion']=1
         if checkout:
-            row['counterCheckout']='quick_v1'
+            row['counterCheckout']='single_multi_v1' if line_items else 'quick_v1'
             if method in ('cash','card'):
                 total=amount(row['revenue']);now=timezone.now().isoformat();fee=None
                 if method=='card':
                     from .card_fees import quote_fee
-                    fee=card_fee_override if card_fee_override is not None else quote_fee(body.get('cardScheme'),body.get('cardOrigin'),total)
+                    fee=quote_fee(body.get('cardScheme'),body.get('cardOrigin'),total)
                 if total>0:row['payments'].append({'id':str(uuid.uuid4()),'date':day,'amount':float(total),'method':method,'note':'Đã thu đủ trước khi tạo booking — '+user.get_username(),'createdBy':user.pk,'createdAt':now,**({'cardFee':fee} if fee else {})})
                 row.update(status='completed',counterPaymentConfirmedAt=now,counterPaymentConfirmedBy=user.get_username())
                 calculate_booking(row)

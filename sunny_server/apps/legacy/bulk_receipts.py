@@ -90,6 +90,7 @@ def process_bulk(request, supplier=False):
     except (ValueError,TypeError,KeyError) as exc: return JsonResponse({'error':str(exc) or 'Dữ liệu không hợp lệ.'},status=400)
 
 def supplier_party_for(booking,data):
+    if booking.get('counterLines') and len({line.get('supplierId') for line in booking['counterLines']})>1:return 'booking:'+str(booking['id']), 'Nhiều nhà cung cấp — riêng booking '+str(booking.get('bookingCode',booking['id']))
     if booking.get('costSource')=='manual' or booking.get('supplierId')=='__manual__':
         return 'booking:'+str(booking.get('id')), (booking.get('supplierName') or 'Nguồn nhập tay')+' — riêng booking '+str(booking.get('bookingCode') or booking.get('id'))
     matches=[s for s in data.get('suppliers',[]) if s.get('id')==booking.get('supplierId')]
@@ -97,7 +98,7 @@ def supplier_party_for(booking,data):
     return 'supplier:'+str(matches[0]['id']),str(matches[0]['name'])+' ('+str(matches[0]['id'])+')'
 
 def supplier_balance(booking):
-    return max(Decimal('0'),amount(booking.get('buyPrice',0))*amount(booking.get('qty',0))-sum((amount(p.get('amount',0)) for p in booking.get('supplierPayments',[])),Decimal('0')))
+    return max(Decimal('0'),(amount(booking['buyTotal']) if booking.get('counterLines') else amount(booking.get('buyPrice',0))*amount(booking.get('qty',0)))-sum((amount(p.get('amount',0)) for p in booking.get('supplierPayments',[])),Decimal('0')))
 
 @login_required
 @never_cache

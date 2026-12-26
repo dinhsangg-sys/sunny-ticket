@@ -19,9 +19,10 @@ def can(user,name): return full_access(user) or allowed(user,name)
 def save_workspace(obj,data,user,revision,action):
     with transaction.atomic():
         from django.utils import timezone
-        from .counter_safety import guard_sending_bookings
+        from .counter_safety import guard_sending_bookings,guard_counter_lines
         Workspace.objects.filter(pk=obj.pk).update(updated_at=timezone.now())
         guard_sending_bookings(obj.data,data)
+        guard_counter_lines(obj.data,data)
         if action not in ('counter.payment_reopen','counter.payment_confirm','counter.booking_checkout','booking.cancel_paid'):
             from .card_fees import protect_card_receipts
             protect_card_receipts(obj.data,data)
